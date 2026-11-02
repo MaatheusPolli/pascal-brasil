@@ -1,7 +1,7 @@
 # PascalBrasil
 
-[![FPC](https://github.com/<user>/pascal-brasil/actions/workflows/fpc.yml/badge.svg)](https://github.com/<user>/pascal-brasil/actions/workflows/fpc.yml)
-[![Delphi](https://github.com/<user>/pascal-brasil/actions/workflows/delphi.yml/badge.svg)](https://github.com/<user>/pascal-brasil/actions/workflows/delphi.yml)
+[![FPC](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/fpc.yml/badge.svg)](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/fpc.yml)
+[![Delphi](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/delphi.yml/badge.svg)](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/delphi.yml)
 [![Licença: MIT pessoal + comercial](https://img.shields.io/badge/licen%C3%A7a-MIT%20pessoal%20%2B%20comercial-blue.svg)](LICENSE)
 
 Biblioteca Delphi com utilitários brasileiros: validação de documentos (CPF, CNPJ **alfanumérico**, IE das 27 UFs), máscaras, payload **PIX copia e cola** e consulta de **CEP** e **CNPJ** — com testes automatizados, sem dependências além da RTL, e compatível com Free Pascal.
@@ -9,7 +9,7 @@ Biblioteca Delphi com utilitários brasileiros: validação de documentos (CPF, 
 ## Instalação
 
 ```
-boss install github.com/<user>/pascal-brasil
+boss install github.com/MaatheusPolli/pascal-brasil
 ```
 
 Sem Boss: adicione `src` e suas subpastas ao *Library Path*. Detalhes em [docs/instalacao.md](docs/instalacao.md).
