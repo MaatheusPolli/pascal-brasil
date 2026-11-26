@@ -1,0 +1,206 @@
+﻿unit Tests.Pix.Payload;
+
+{$IFDEF FPC}{$MODE DELPHI}{$H+}{$ENDIF}
+{$M+} // testes são métodos published (descobertos pelo shim no FPC)
+
+interface
+
+uses
+  DUnitX.TestFramework, PascalBrasil.Pix.Payload;
+
+type
+  {$IFNDEF FPC}[TestFixture]{$ENDIF}
+  TPixPayloadTests = class
+  private
+    FOpcoes: TPixOptions;
+    procedure Gerar;
+    procedure DecodificarTruncado;
+  published
+    {$IFNDEF FPC}[Setup]{$ENDIF}
+    procedure Setup;
+    procedure ExemploManualBacen;
+    procedure ComValor;
+    procedure ComDescricao;
+    procedure RoundTrip_Decodifica;
+    procedure Normaliza_AcentosETrunca;
+    procedure ValidarCrc_DetectaAlteracao;
+    procedure ChaveVazia_Levanta;
+    procedure NomeVazio_Levanta;
+    procedure CidadeVazia_Levanta;
+    procedure ValorNegativo_Levanta;
+    procedure TxidInvalido_Levanta;
+    procedure ChaveLonga_Levanta;
+    procedure Tlv_Truncado_Levanta;
+  end;
+
+implementation
+
+uses
+  SysUtils, PascalBrasil.Pix.Tlv, PascalBrasil.Exceptions;
+
+// Exemplo do Manual do BR Code (Bacen), chave aleatória, sem valor.
+const
+  EXEMPLO_BACEN = '00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-426655440000' +
+    '5204000053039865802BR5913Fulano de Tal6008BRASILIA62070503***63041D3D';
+
+/// Monta uma string a partir de code points (independe da codificação do fonte).
+function DeCodePoints(const ACodes: array of Word): string;
+{$IFDEF FPC}
+var
+  I: Integer;
+  R: RawByteString;
+begin
+  // Convenção Lazarus: string guarda bytes UTF-8 (aqui, só code points < $800).
+  SetLength(R, Length(ACodes) * 2);
+  for I := 0 to High(ACodes) do
+  begin
+    R[I * 2 + 1] := AnsiChar($C0 or (ACodes[I] shr 6));
+    R[I * 2 + 2] := AnsiChar($80 or (ACodes[I] and $3F));
+  end;
+  SetCodePage(R, DefaultSystemCodePage, False);
+  Result := R;
+end;
+{$ELSE}
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := 0 to High(ACodes) do
+    Result := Result + Char(ACodes[I]);
+end;
+{$ENDIF}
+
+procedure TPixPayloadTests.Setup;
+begin
+  FOpcoes := Default(TPixOptions);
+  FOpcoes.Chave := '123e4567-e12b-12d1-a456-426655440000';
+  FOpcoes.NomeRecebedor := 'Fulano de Tal';
+  FOpcoes.Cidade := 'BRASILIA';
+end;
+
+procedure TPixPayloadTests.Gerar;
+begin
+  TPix.GerarPayload(FOpcoes);
+end;
+
+procedure TPixPayloadTests.ExemploManualBacen;
+begin
+  Assert.AreEqual(EXEMPLO_BACEN, TPix.GerarPayload(FOpcoes));
+end;
+
+procedure TPixPayloadTests.ComValor;
+var
+  P: string;
+begin
+  FOpcoes.Valor := 1;
+  P := TPix.GerarPayload(FOpcoes);
+  Assert.Contains(P, '54041.00');
+  Assert.AreEqual('B836', Copy(P, Length(P) - 3, 4));
+  FOpcoes.Valor := 1234.5;
+  Assert.Contains(TPix.GerarPayload(FOpcoes), '54071234.50');
+end;
+
+procedure TPixPayloadTests.ComDescricao;
+var
+  LConta: TTlvItems;
+begin
+  FOpcoes.Descricao := 'Pedido 42';
+  LConta := TTlv.Decode(TTlv.Find(TTlv.Decode(TPix.GerarPayload(FOpcoes)), '26'));
+  Assert.AreEqual('Pedido 42', TTlv.Find(LConta, '02'));
+end;
+
+procedure TPixPayloadTests.RoundTrip_Decodifica;
+var
+  LItens, LConta, LAdicional: TTlvItems;
+begin
+  FOpcoes.Valor := 10.5;
+  FOpcoes.Txid := 'PEDIDO123';
+  LItens := TTlv.Decode(TPix.GerarPayload(FOpcoes));
+  Assert.AreEqual('01', TTlv.Find(LItens, '00'));
+  Assert.AreEqual('0000', TTlv.Find(LItens, '52'));
+  Assert.AreEqual('986', TTlv.Find(LItens, '53'));
+  Assert.AreEqual('10.50', TTlv.Find(LItens, '54'));
+  Assert.AreEqual('BR', TTlv.Find(LItens, '58'));
+  Assert.AreEqual('Fulano de Tal', TTlv.Find(LItens, '59'));
+  Assert.AreEqual('BRASILIA', TTlv.Find(LItens, '60'));
+  LConta := TTlv.Decode(TTlv.Find(LItens, '26'));
+  Assert.AreEqual('br.gov.bcb.pix', TTlv.Find(LConta, '00'));
+  Assert.AreEqual(FOpcoes.Chave, TTlv.Find(LConta, '01'));
+  LAdicional := TTlv.Decode(TTlv.Find(LItens, '62'));
+  Assert.AreEqual('PEDIDO123', TTlv.Find(LAdicional, '05'));
+  Assert.AreEqual(4, Length(TTlv.Find(LItens, '63')));
+end;
+
+procedure TPixPayloadTests.Normaliza_AcentosETrunca;
+var
+  LItens: TTlvItems;
+begin
+  // 'José Conceição da Silva Sauro Júnior' / 'São João del Rei'
+  FOpcoes.NomeRecebedor := 'Jos' + DeCodePoints([$E9]) + ' Concei' + DeCodePoints([$E7, $E3]) +
+    'o da Silva Sauro J' + DeCodePoints([$FA]) + 'nior';
+  FOpcoes.Cidade := 'S' + DeCodePoints([$E3]) + 'o Jo' + DeCodePoints([$E3]) + 'o del Rei';
+  LItens := TTlv.Decode(TPix.GerarPayload(FOpcoes));
+  Assert.AreEqual('Jose Conceicao da Silva S', TTlv.Find(LItens, '59'));
+  Assert.AreEqual('Sao Joao del Re', TTlv.Find(LItens, '60'));
+end;
+
+procedure TPixPayloadTests.ValidarCrc_DetectaAlteracao;
+begin
+  Assert.IsTrue(TPix.ValidarCrc(EXEMPLO_BACEN));
+  Assert.IsFalse(TPix.ValidarCrc(StringReplace(EXEMPLO_BACEN, 'Fulano', 'Fulana', [])));
+  Assert.IsFalse(TPix.ValidarCrc('abc'));
+end;
+
+procedure TPixPayloadTests.ChaveVazia_Levanta;
+begin
+  FOpcoes.Chave := '  ';
+  Assert.WillRaise(Gerar, EParametroInvalido);
+end;
+
+procedure TPixPayloadTests.NomeVazio_Levanta;
+begin
+  FOpcoes.NomeRecebedor := '';
+  Assert.WillRaise(Gerar, EParametroInvalido);
+end;
+
+procedure TPixPayloadTests.CidadeVazia_Levanta;
+begin
+  FOpcoes.Cidade := '';
+  Assert.WillRaise(Gerar, EParametroInvalido);
+end;
+
+procedure TPixPayloadTests.ValorNegativo_Levanta;
+begin
+  FOpcoes.Valor := -1;
+  Assert.WillRaise(Gerar, EParametroInvalido);
+end;
+
+procedure TPixPayloadTests.TxidInvalido_Levanta;
+begin
+  FOpcoes.Txid := 'com espaco';
+  Assert.WillRaise(Gerar, EParametroInvalido);
+  FOpcoes.Txid := StringOfChar('A', 26);
+  Assert.WillRaise(Gerar, EParametroInvalido);
+end;
+
+procedure TPixPayloadTests.ChaveLonga_Levanta;
+begin
+  FOpcoes.Chave := StringOfChar('x', 70);
+  FOpcoes.Descricao := StringOfChar('y', 20);
+  Assert.WillRaise(Gerar, EParametroInvalido);
+end;
+
+procedure TPixPayloadTests.DecodificarTruncado;
+begin
+  TTlv.Decode('000201260');
+end;
+
+procedure TPixPayloadTests.Tlv_Truncado_Levanta;
+begin
+  Assert.WillRaise(DecodificarTruncado, EParametroInvalido);
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TPixPayloadTests);
+
+end.

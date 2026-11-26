@@ -1,0 +1,15 @@
+{
+  "status": "OK",
+  "cnpj": "11.222.333/0001-81",
+  "nome": "EMPRESA EXEMPLO LTDA",
+  "fantasia": "EXEMPLO",
+  "situacao": "ATIVA",
+  "abertura": "20/05/2010",
+  "logradouro": "AV BRIGADEIRO FARIA LIMA",
+  "numero": "1234",
+  "complemento": "ANDAR 10",
+  "bairro": "ITAIM BIBI",
+  "municipio": "SAO PAULO",
+  "uf": "SP",
+  "cep": "04.538-133"
+}

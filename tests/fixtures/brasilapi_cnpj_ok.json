@@ -1,0 +1,17 @@
+{
+  "uf": "SP",
+  "cep": "04538133",
+  "cnpj": "11222333000181",
+  "numero": "1234",
+  "bairro": "ITAIM BIBI",
+  "municipio": "SAO PAULO",
+  "logradouro": "AVENIDA BRIGADEIRO FARIA LIMA",
+  "complemento": "ANDAR 10",
+  "razao_social": "EMPRESA EXEMPLO LTDA",
+  "nome_fantasia": "EXEMPLO",
+  "capital_social": 100000,
+  "situacao_cadastral": 2,
+  "descricao_situacao_cadastral": "ATIVA",
+  "data_inicio_atividade": "2010-05-20",
+  "qsa": [ { "nome_socio": "FULANO DE TAL", "qualificacao_socio": "Sócio-Administrador" } ]
+}
