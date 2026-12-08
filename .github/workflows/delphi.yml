@@ -1,12 +1,12 @@
-name: Delphi
+﻿name: Delphi
 
-# Runners hospedados do GitHub não têm Delphi instalado: este job exige um
-# runner self-hosted Windows com Delphi (edição com compilador de linha de
+# Runners hospedados do GitHub nÃ£o tÃªm Delphi instalado: este job exige um
+# runner self-hosted Windows com Delphi (ediÃ§Ã£o com compilador de linha de
 # comando) e o label "delphi".
 #
-# Como não há runner self-hosted ativo, o workflow é MANUAL (workflow_dispatch):
+# Como nÃ£o hÃ¡ runner self-hosted ativo, o workflow Ã© MANUAL (workflow_dispatch):
 # evita que cada push fique 24h aguardando um runner inexistente e seja
-# cancelado. A CI automática do projeto é o workflow "FPC" (fpc.yml), que roda
+# cancelado. A CI automÃ¡tica do projeto Ã© o workflow "FPC" (fpc.yml), que roda
 # em runner hospedado. Para voltar a rodar automaticamente, registre o runner
 # self-hosted e reative os gatilhos push/pull_request abaixo.
 
@@ -19,10 +19,10 @@ jobs:
   tests:
     runs-on: [self-hosted, windows, delphi]
     # Se nenhum runner com esses labels estiver online, falha em 20 min em vez
-    # de aguardar o limite máximo (~24h).
+    # de aguardar o limite mÃ¡ximo (~24h).
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Compilar e executar DUnitX
         shell: powershell
         run: .\build.ps1
