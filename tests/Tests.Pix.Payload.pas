@@ -34,13 +34,15 @@ type
     procedure PixelPix_EmailComValorETxid;
     procedure LerPayload_RoundTrip;
     procedure Valor_LimitesELeituraInteroperavel;
+    procedure Chave_NormalizaTipos;
+    procedure Chave_RejeitaSintaxeInvalida;
     procedure LerPayload_RecusaCrcECamposInvalidos;
   end;
 
 implementation
 
 uses
-  SysUtils, PascalBrasil.Pix.Tlv, PascalBrasil.Pix.Crc16, PascalBrasil.Exceptions;
+  SysUtils, PascalBrasil.Pix.Chave, PascalBrasil.Pix.Tlv, PascalBrasil.Pix.Crc16, PascalBrasil.Exceptions;
 
 // Exemplo do Manual do BR Code (Bacen), chave aleatória, sem valor.
 const
@@ -299,6 +301,44 @@ begin
   LResultado := TPix.LerPayload(LBase + TCrc16.CalcularHex(LBase));
   FOpcoes.Valor := 98;
   Assert.AreEqual(FOpcoes.Valor, LResultado.Valor);
+end;
+
+procedure TPixPayloadTests.Chave_NormalizaTipos;
+  procedure Conferir(const AEntrada, AEsperado: string; ATipo: TPixTipoChave);
+  var
+    LChave: TPixChave;
+  begin
+    Assert.IsTrue(TPixChave.TryIdentificar(AEntrada, LChave));
+    Assert.AreEqual(Ord(ATipo), Ord(LChave.Tipo));
+    Assert.AreEqual(AEsperado, LChave.Valor);
+    FOpcoes.Chave := LChave.Valor;
+    Assert.AreEqual(AEsperado, TPix.LerPayload(TPix.GerarPayload(FOpcoes)).Chave);
+  end;
+begin
+  Conferir(' 529.982.247-25 ', '52998224725', pcCpf);
+  Conferir('11.222.333/0001-81', '11222333000181', pcCnpj);
+  Conferir('12.abc.345/01de-35', '12ABC34501DE35', pcCnpj);
+  Conferir('+Loja@Exemplo.COM', '+loja@exemplo.com', pcEmail);
+  Conferir('+5511987654321', '+5511987654321', pcTelefone);
+  Conferir('123E4567-E12B-12D1-A456-426655440000', '123e4567-e12b-12d1-a456-426655440000', pcEvp);
+end;
+
+procedure TPixPayloadTests.Chave_RejeitaSintaxeInvalida;
+var
+  LChave: TPixChave;
+begin
+  Assert.IsTrue(TPixChave.TryIdentificar('loja@exemplo.com', LChave));
+  Assert.IsFalse(TPixChave.TryIdentificar('x52998224725', LChave));
+  Assert.AreEqual('', LChave.Valor);
+  Assert.AreEqual(Ord(pcDesconhecida), Ord(LChave.Tipo));
+  Assert.IsFalse(TPixChave.TryIdentificar('12.ABC.345/01DE-36', LChave));
+  Assert.IsFalse(TPixChave.TryIdentificar('a@-exemplo.com', LChave));
+  Assert.IsFalse(TPixChave.TryIdentificar('a@exemplo..com', LChave));
+  Assert.IsFalse(TPixChave.TryIdentificar('a@' + StringOfChar('x', 64), LChave));
+  Assert.IsFalse(TPixChave.TryIdentificar('a+b&c@exemplo.com', LChave));
+  Assert.IsFalse(TPixChave.TryIdentificar('+05511987654321', LChave));
+  Assert.IsFalse(TPixChave.TryIdentificar('+55 11 98765-4321', LChave));
+  Assert.IsFalse(TPixChave.TryIdentificar('123g4567-e12b-12d1-a456-426655440000', LChave));
 end;
 
 initialization

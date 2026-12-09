@@ -17,6 +17,7 @@ uses
   PascalBrasil.Cnpj in '..\src\Documentos\PascalBrasil.Cnpj.pas',
   PascalBrasil.InscricaoEstadual in '..\src\Documentos\PascalBrasil.InscricaoEstadual.pas',
   PascalBrasil.Mask in '..\src\Mascaras\PascalBrasil.Mask.pas',
+  PascalBrasil.Pix.Chave in '..\src\Pix\PascalBrasil.Pix.Chave.pas',
   PascalBrasil.Pix.Crc16 in '..\src\Pix\PascalBrasil.Pix.Crc16.pas',
   PascalBrasil.Pix.Tlv in '..\src\Pix\PascalBrasil.Pix.Tlv.pas',
   PascalBrasil.Pix.Payload in '..\src\Pix\PascalBrasil.Pix.Payload.pas',

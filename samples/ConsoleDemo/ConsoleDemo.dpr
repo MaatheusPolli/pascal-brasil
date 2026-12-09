@@ -17,6 +17,7 @@ uses
   PascalBrasil.Cnpj,
   PascalBrasil.InscricaoEstadual,
   PascalBrasil.Mask,
+  PascalBrasil.Pix.Chave,
   PascalBrasil.Pix.Payload,
   PascalBrasil.Cep,
   PascalBrasil.Cnpj.Consulta;
@@ -62,10 +63,13 @@ end;
 procedure DemoPix;
 var
   LOpcoes: TPixOptions;
+  LChave: TPixChave;
 begin
   Titulo('PIX copia e cola');
   LOpcoes := Default(TPixOptions);
-  LOpcoes.Chave := '123e4567-e12b-12d1-a456-426655440000';
+  if not TPixChave.TryIdentificar('123E4567-E12B-12D1-A456-426655440000', LChave) then
+    raise EParametroInvalido.Create('Chave PIX invalida');
+  LOpcoes.Chave := LChave.Valor;
   LOpcoes.NomeRecebedor := 'Fulano de Tal';
   LOpcoes.Cidade := 'BRASILIA';
   LOpcoes.Valor := 10.50;

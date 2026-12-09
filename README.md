@@ -1,6 +1,6 @@
 # PascalBrasil
 
-**Versão atual**: `0.2.1+build.3`
+**Versão atual**: `0.3.0+build.4`
 
 [![FPC](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/fpc.yml/badge.svg)](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/fpc.yml)
 [![Delphi](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/delphi.yml/badge.svg)](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/delphi.yml)
@@ -28,7 +28,7 @@ Sem Boss: adicione `src` e suas subpastas ao *Library Path*. Detalhes em [docs/i
 |--------|----------|:-----:|
 | Documentos | `PascalBrasil.Cpf`, `PascalBrasil.Cnpj`, `PascalBrasil.Pis`, `PascalBrasil.InscricaoEstadual`, `PascalBrasil.Modulo11` | não |
 | Máscaras | `PascalBrasil.Mask` | não |
-| PIX | `PascalBrasil.Pix.Payload`, `PascalBrasil.Pix.Tlv`, `PascalBrasil.Pix.Crc16` | não |
+| PIX | `PascalBrasil.Pix.Chave`, `PascalBrasil.Pix.Payload`, `PascalBrasil.Pix.Tlv`, `PascalBrasil.Pix.Crc16` | não |
 | Consultas | `PascalBrasil.Cep`, `PascalBrasil.Cnpj.Consulta`, `PascalBrasil.Http` | sim |
 | Base | `PascalBrasil.Types`, `PascalBrasil.Exceptions` | não |
 
@@ -66,6 +66,8 @@ TMask.Moeda(1234.56);                         // 'R$ 1.234,56' (independe do loc
 ```
 
 ### PIX copia e cola
+
+Use `TPixChave.TryIdentificar` para obter o tipo e normalizar uma chave recebida antes de montar o payload.
 
 ```pascal
 uses PascalBrasil.Pix.Payload;

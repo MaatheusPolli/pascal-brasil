@@ -66,6 +66,15 @@ A consulta aceita CEP como `01310100` ou `01310-100`, com espaços externos opci
 
 ## PIX
 
+`TPixChave.TryIdentificar(Entrada, Chave): Boolean`, na unidade `PascalBrasil.Pix.Chave`, identifica o tipo e retorna o valor canônico. CPF e CNPJ aceitam a máscara usual e têm os dígitos verificadores conferidos. E-mail e EVP saem em minúsculas. Para telefone, informe a forma internacional E.164 com `+` e código de país. A validação é local e verifica formato e dígitos, sem consultar titularidade ou cadastro.
+
+```pascal
+if TPixChave.TryIdentificar('Loja@Exemplo.com', LChave) then
+  LOpcoes.Chave := LChave.Valor;
+```
+
+[Formatos de chave da API DICT](https://www.bcb.gov.br/content/estabilidadefinanceira/pix/API-DICT.html).
+
 `TPix.LerPayload(Payload): TPixOptions` extrai chave, nome, cidade, descrição, valor e TxID de um BR Code estático com conta PIX no campo 26. Valida CRC, ordem dos indicadores de formato e CRC, campos obrigatórios e formato do valor. Rejeita IDs duplicados e campos vazios no nível principal e nos grupos 26 e 62. O valor informado deve ser positivo e ocupar até 13 caracteres no BR Code. O gerador usa duas casas decimais. Valor omitido retorna zero e TxID livre retorna `***`. Payload inválido ou incompatível levanta `EParametroInvalido`.
 
 ```pascal

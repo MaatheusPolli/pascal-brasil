@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Não lançado]
 
+## [0.3.0] — build 4
+
+- `TPixChave.TryIdentificar` identifica e normaliza chaves Pix de CPF, CNPJ, e-mail, telefone E.164 e EVP antes da geração do BR Code.
+
 ## [0.2.1] — build 3
 
 - O gerador PIX rejeita valores que excedem o campo EMV ou arredondam para zero. O leitor aceita valores externos com até duas casas decimais e rejeita campos duplicados ou vazios nos níveis que interpreta.
