@@ -62,7 +62,16 @@ Formatos aceitos por UF: AC 13 · AL 9 · AP 9 · AM 9 · BA 8 ou 9 · CE 9 · D
 | `Cep(Valor)` | `00000-000` |
 | `Moeda(Valor: Currency)` | `R$ 1.234,56` / `-R$ 0,50`, independente do locale |
 
+A consulta aceita CEP como `01310100` ou `01310-100`, com espaços externos opcionais.
+
 ## PIX
+
+`TPix.LerPayload(Payload): TPixOptions` extrai chave, nome, cidade, descrição, valor e TxID de um BR Code estático com conta PIX no campo 26. Valida CRC, TLV, campos obrigatórios e formato do valor. Valor omitido retorna zero e TxID livre retorna `***`. Payload inválido ou incompatível levanta `EParametroInvalido`.
+
+```pascal
+LOpcoes := TPix.LerPayload(LCodigoPix);
+Writeln(LOpcoes.NomeRecebedor);
+```
 
 ### TPixOptions (record)
 `Chave`, `NomeRecebedor` (≤ 25), `Cidade` (≤ 15), `Valor` (0 = livre), `Txid` (≤ 25 alfanuméricos; vazio = `***`), `Descricao`.
@@ -85,7 +94,7 @@ Formatos aceitos por UF: AC 13 · AL 9 · AP 9 · AM 9 · BA 8 ou 9 · CE 9 · D
 | `IHttpClient.Get(Url, TimeoutMs): THttpResposta` | contrato injetável; `ETimeout`/`EConsultaFalhou` em falha de rede, status HTTP na resposta |
 | `THttpResposta` | `StatusCode`, `Corpo` |
 | `TConsultaConfig` | `TimeoutMs` (5000), `Tentativas` (2), `IntervaloMs` (300); `TConsultaConfig.Padrao` |
-| `NovoHttpClient` | implementação padrão (System.Net.HttpClient / fphttpclient) |
+| `NovoHttpClient` | implementação padrão (System.Net.HttpClient no Delphi, curl no Free Pascal) |
 | `GetComRetry(Http, Url, Config)` | repete em timeout, falha de rede e 5xx |
 
 ### TCepClient

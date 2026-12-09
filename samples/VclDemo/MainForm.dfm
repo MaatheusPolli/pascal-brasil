@@ -33,6 +33,18 @@ object FrmMain: TFrmMain
     Height = 15
     Caption = 'CEP:'
   end
+  object LblCepResultado: TLabel
+    Left = 16
+    Top = 143
+    Width = 3
+    Height = 15
+  end
+  object LblPixResultado: TLabel
+    Left = 16
+    Top = 274
+    Width = 3
+    Height = 15
+  end
   object LblPixChave: TLabel
     Left = 16
     Top = 160
@@ -95,7 +107,7 @@ object FrmMain: TFrmMain
   end
   object EdtPixChave: TEdit
     Left = 100
-    Top = 157
+    Top = 159
     Width = 404
     Height = 23
     TabOrder = 4
@@ -133,9 +145,9 @@ object FrmMain: TFrmMain
   end
   object MemSaida: TMemo
     Left = 16
-    Top = 284
+    Top = 291
     Width = 488
-    Height = 120
+    Height = 113
     ReadOnly = True
     ScrollBars = ssVertical
     TabOrder = 9

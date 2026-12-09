@@ -6,15 +6,43 @@ on:
 
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - name: Instalar Free Pascal
-        run: sudo apt-get update && sudo apt-get install -y fpc
-      - name: Compilar e executar testes
-        run: bash run-tests-fpc.sh
-      - name: Compilar ConsoleDemo
+        with:
+          fetch-depth: 0
+      - name: Validar versão e número de build
+        id: version
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        shell: pwsh
         run: |
-          cd samples/ConsoleDemo && mkdir -p bin
-          fpc -Mdelphi -FUbin -FEbin -Fu../../src -Fu../../src/Documentos -Fu../../src/Mascaras -Fu../../src/Pix -Fu../../src/Consultas ConsoleDemo.dpr
-          ./bin/ConsoleDemo
+          $base = $env:BASE_SHA
+          if ($base -match '^0+$') { $base = '' }
+          $version = ./scripts/check-version.ps1 -BaseRef $base
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - name: Instalar Free Pascal no Linux
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y fpc
+      - name: Instalar Free Pascal no Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install freepascal --version=3.2.2 --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' +
+            [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + $env:Path
+          (Get-Command fpc -ErrorAction Stop).Source | Split-Path | Add-Content $env:GITHUB_PATH
+      - name: Compilar e executar testes e ConsoleDemo
+        shell: pwsh
+        run: ./scripts/build-fpc.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pascalbrasil-fpc-${{ matrix.os }}-${{ steps.version.outputs.version }}
+          path: |
+            samples/ConsoleDemo/bin/ConsoleDemo
+            samples/ConsoleDemo/bin/ConsoleDemo.exe
+            tests/fpc/bin/build.log

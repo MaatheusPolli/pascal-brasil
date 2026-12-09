@@ -4,6 +4,17 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Não lançado]
 
+## [0.2.0] — build 2
+
+- Leitura de PIX estático com CRC e campos obrigatórios validados por `TPix.LerPayload`.
+- Consultas aceitam CEP de oito dígitos ou no formato `00000-000`. Testes cobrem o fallback de CNPJ alfanumérico com provedores simulados.
+- CI FPC no Windows e Linux. O exemplo VCL busca CEP em segundo plano e informa erros perto dos campos.
+
+## [0.1.1] — build 1
+
+- Versão e número de build disponíveis na biblioteca e no exemplo de console, com validação e identificação de artefatos na CI.
+- O transporte padrão do Free Pascal verifica cadeia de certificados e hostname com curl e exige HTTPS.
+
 - Adicionada validação local de PIS/PASEP, com exemplo e cobertura na suíte.
 - Corrigida a decodificação TLV para rejeitar cabeçalhos inválidos e valores truncados.
 - Consultas rejeitam respostas com identificador ausente ou divergente. O transporte padrão desabilita redirecionamentos e omite URLs e detalhes brutos nas exceções de rede.

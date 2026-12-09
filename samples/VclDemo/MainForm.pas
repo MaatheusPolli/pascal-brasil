@@ -12,6 +12,8 @@ type
     BtnValidar: TButton;
     LblResultado: TLabel;
     LblCep: TLabel;
+    LblCepResultado: TLabel;
+    LblPixResultado: TLabel;
     EdtCep: TEdit;
     BtnConsultarCep: TButton;
     LblPixChave: TLabel;
@@ -27,6 +29,10 @@ type
     procedure BtnValidarClick(Sender: TObject);
     procedure BtnConsultarCepClick(Sender: TObject);
     procedure BtnGerarPixClick(Sender: TObject);
+  private
+    procedure ConsultaCepTerminou(Sender: TObject);
+  public
+    function CloseQuery: Boolean; override;
   end;
 
 var
@@ -38,7 +44,42 @@ implementation
 
 uses
   PascalBrasil.Exceptions, PascalBrasil.Cpf, PascalBrasil.Cnpj, PascalBrasil.Mask,
-  PascalBrasil.Pix.Payload, PascalBrasil.Cep;
+  PascalBrasil.Pix.Payload, PascalBrasil.Cep, PascalBrasil.Http;
+
+type
+  TConsultaCepThread = class(TThread)
+  private
+    FCep: string;
+    FEndereco: TEndereco;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(const ACep: string);
+  end;
+
+constructor TConsultaCepThread.Create(const ACep: string);
+begin
+  inherited Create(True);
+  FCep := ACep;
+  FreeOnTerminate := True;
+end;
+
+procedure TConsultaCepThread.Execute;
+var
+  LClient: TCepClient;
+  LConfig: TConsultaConfig;
+begin
+  LClient := TCepClient.Create;
+  try
+    LConfig := TConsultaConfig.Padrao;
+    LConfig.Tentativas := 1;
+    LConfig.TimeoutMs := 3000;
+    LClient.Config := LConfig;
+    FEndereco := LClient.Consultar(FCep);
+  finally
+    LClient.Free;
+  end;
+end;
 
 procedure TFrmMain.BtnValidarClick(Sender: TObject);
 var
@@ -69,26 +110,45 @@ begin
     LblResultado.Caption := 'Informe 11 (CPF) ou 14 (CNPJ) caracteres';
 end;
 
+function TFrmMain.CloseQuery: Boolean;
+begin
+  Result := BtnConsultarCep.Enabled and inherited CloseQuery;
+end;
+
 procedure TFrmMain.BtnConsultarCepClick(Sender: TObject);
 var
-  LClient: TCepClient;
+  LThread: TConsultaCepThread;
+begin
+  LThread := TConsultaCepThread.Create(EdtCep.Text);
+  LThread.OnTerminate := ConsultaCepTerminou;
+  BtnConsultarCep.Enabled := False;
+  EdtCep.Enabled := False;
+  LblCepResultado.Caption := 'Consultando CEP...';
+  LThread.Start;
+end;
+
+procedure TFrmMain.ConsultaCepTerminou(Sender: TObject);
+var
+  LThread: TConsultaCepThread;
   LEndereco: TEndereco;
 begin
-  LClient := TCepClient.Create;
-  try
-    try
-      LEndereco := LClient.Consultar(EdtCep.Text);
-      EdtCep.Text := TMask.Cep(LEndereco.Cep);
-      MemSaida.Lines.Text := Format('%s, %s'#13#10'%s - %s/%s'#13#10'Fonte: %s',
-        [LEndereco.Logradouro, LEndereco.Complemento, LEndereco.Bairro,
-         LEndereco.Cidade, LEndereco.UF, LEndereco.Provider]);
-    except
-      on E: EPascalBrasil do
-        MemSaida.Lines.Text := E.ClassName + ': ' + E.Message;
-    end;
-  finally
-    LClient.Free;
+  BtnConsultarCep.Enabled := True;
+  EdtCep.Enabled := True;
+  LThread := TConsultaCepThread(Sender);
+  if Assigned(LThread.FatalException) then
+  begin
+    if LThread.FatalException is EPascalBrasil then
+      LblCepResultado.Caption := EPascalBrasil(LThread.FatalException).Message
+    else
+      LblCepResultado.Caption := 'Falha ao consultar CEP';
+    Exit;
   end;
+  LEndereco := LThread.FEndereco;
+  LblCepResultado.Caption := 'CEP encontrado';
+  EdtCep.Text := TMask.Cep(LEndereco.Cep);
+  MemSaida.Lines.Text := Format('%s, %s'#13#10'%s - %s/%s'#13#10'Fonte: %s',
+    [LEndereco.Logradouro, LEndereco.Complemento, LEndereco.Bairro,
+     LEndereco.Cidade, LEndereco.UF, LEndereco.Provider]);
 end;
 
 procedure TFrmMain.BtnGerarPixClick(Sender: TObject);
@@ -99,12 +159,18 @@ begin
   LOpcoes.Chave := EdtPixChave.Text;
   LOpcoes.NomeRecebedor := EdtPixNome.Text;
   LOpcoes.Cidade := EdtPixCidade.Text;
-  LOpcoes.Valor := StrToCurrDef(EdtPixValor.Text, 0);
+  LblPixResultado.Caption := '';
+  if (Trim(EdtPixValor.Text) <> '') and not TryStrToCurr(EdtPixValor.Text, LOpcoes.Valor) then
+  begin
+    LblPixResultado.Caption := 'Informe um valor numérico válido';
+    EdtPixValor.SetFocus;
+    Exit;
+  end;
   try
     MemSaida.Lines.Text := TPix.GerarPayload(LOpcoes);
   except
     on E: EPascalBrasil do
-      MemSaida.Lines.Text := E.ClassName + ': ' + E.Message;
+      LblPixResultado.Caption := E.Message;
   end;
 end;
 

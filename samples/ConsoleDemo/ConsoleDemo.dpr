@@ -11,6 +11,7 @@
 uses
   SysUtils,
   PascalBrasil.Exceptions,
+  PascalBrasil.Version,
   PascalBrasil.Cpf,
   PascalBrasil.Pis,
   PascalBrasil.Cnpj,
@@ -88,7 +89,10 @@ begin
         ' [', LEndereco.Provider, ']');
     except
       on E: EConsultaFalhou do
+      begin
         Writeln('Falha CEP: ', E.ClassName, ' - ', E.Message);
+        ExitCode := 1;
+      end;
     end;
   finally
     LCep.Free;
@@ -100,7 +104,10 @@ begin
       Writeln(LEmpresa.RazaoSocial, ' - ', LEmpresa.Situacao, ' [', LEmpresa.Provider, ']');
     except
       on E: EConsultaFalhou do
+      begin
         Writeln('Falha CNPJ: ', E.ClassName, ' - ', E.Message);
+        ExitCode := 1;
+      end;
     end;
   finally
     LCnpj.Free;
@@ -119,6 +126,11 @@ end;
 
 begin
   try
+    if ParamStr(1) = '--version' then
+    begin
+      Writeln(PascalBrasilFullVersion);
+      Exit;
+    end;
     DemoDocumentos;
     DemoMascaras;
     DemoPix;

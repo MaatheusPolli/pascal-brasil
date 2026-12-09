@@ -8,6 +8,7 @@ uses
   DUnitX.TestFramework,
   DUnitX.Loggers.Console,
   DUnitX.Loggers.Xml.NUnit,
+  PascalBrasil.Version in '..\src\PascalBrasil.Version.pas',
   PascalBrasil.Types in '..\src\PascalBrasil.Types.pas',
   PascalBrasil.Exceptions in '..\src\PascalBrasil.Exceptions.pas',
   PascalBrasil.Modulo11 in '..\src\Documentos\PascalBrasil.Modulo11.pas',

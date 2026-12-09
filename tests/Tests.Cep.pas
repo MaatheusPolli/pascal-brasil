@@ -184,6 +184,10 @@ procedure TCepTests.CepInvalido_NaoFazRequisicao;
 begin
   FCep := '1234';
   Assert.WillRaise(Consultar, EDocumentoInvalido);
+  FCep := 'CEP 01310-100';
+  Assert.WillRaise(Consultar, EDocumentoInvalido);
+  FCep := '0131.0100';
+  Assert.WillRaise(Consultar, EDocumentoInvalido);
   Assert.AreEqual('', FMock.UltimaUrl);
 end;
 

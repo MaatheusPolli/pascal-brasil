@@ -9,7 +9,7 @@ boss install github.com/MaatheusPolli/pascal-brasil
 
 O Boss baixa o pacote em `modules/` e adiciona as pastas de `src` ao search path do projeto (`browsingpath` do `boss.json`).
 
-Para uma versão específica: `boss install github.com/MaatheusPolli/pascal-brasil:0.1.0`.
+Para uma versão publicada específica, informe a tag ao Boss. Por exemplo, `boss install github.com/MaatheusPolli/pascal-brasil:0.2.0` após a publicação dessa versão.
 
 ## Manual (Delphi)
 
@@ -32,8 +32,8 @@ fpc -Mdelphi -Fu<pasta>/src -Fu<pasta>/src/Documentos -Fu<pasta>/src/Mascaras \
 No Lazarus, adicione as mesmas pastas em *Project Options > Paths > Other unit files*.
 
 - Strings são tratadas como UTF-8 (padrão do Lazarus).
-- As consultas usam `fphttpclient` + `opensslsockets`. No Windows, coloque `libssl-*.dll` e `libcrypto-*.dll` junto do executável ou no PATH.
-- Para consultas que exijam validação de cadeia e hostname no FPC 3.2.2, injete um `IHttpClient` com essas verificações habilitadas. Reserve o adaptador padrão dessa versão para demonstrações com dados fictícios. [Código do transporte TLS no FPC 3.2.2](https://github.com/fpc/FPCSource/blob/release_3_2_2/packages/openssl/src/opensslsockets.pp).
+- O transporte padrão das consultas FPC requer curl 8.4 ou superior, com armazenamento de certificados confiáveis configurado. É utilizado TLS 1.2 ou superior. No Windows usa o curl do diretório de sistema. Nos demais sistemas procura no PATH. Em ambientes com outro transporte, injete um `IHttpClient` com verificações TLS habilitadas.
+- Os módulos offline e os testes com mocks dispensam curl.
 
 ## Rodando os testes
 
@@ -41,9 +41,10 @@ No Lazarus, adicione as mesmas pastas em *Project Options > Paths > Other unit f
 |----------|---------|
 | Delphi com `dcc32` CLI | `powershell -File build.ps1` |
 | Delphi Community | abrir `tests/PascalBrasilTests.dpr` na IDE e executar |
-| Free Pascal | `bash run-tests-fpc.sh` |
+| Free Pascal (Windows/Linux) | `pwsh -File scripts/build-fpc.ps1` |
+| Free Pascal (Bash) | `bash run-tests-fpc.sh` |
 
 ## CI
 
-- `.github/workflows/fpc.yml` — Ubuntu, instala FPC e roda a suíte completa.
-- `.github/workflows/delphi.yml` — execução manual. Exige um runner self-hosted Windows com Delphi (label `delphi`), pois os runners do GitHub não têm Delphi.
+- `.github/workflows/fpc.yml` — Windows e Ubuntu, instala FPC, roda a suíte e verifica o ConsoleDemo.
+- `.github/workflows/delphi.yml` — execução manual. Exige um runner self-hosted Windows com Delphi (label `delphi`), com `dcc32` e DUnitX disponíveis. O job manual gera o relatório DUnitX e compila o VclDemo. Você pode executar esse job em um runner remoto licenciado e usar somente FPC na sua máquina. O Lazarus/LCL é uma alternativa para uma demonstração gráfica portátil, que exigiria adaptar o formulário VCL.

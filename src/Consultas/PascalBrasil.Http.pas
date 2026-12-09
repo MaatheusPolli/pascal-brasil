@@ -33,7 +33,7 @@ type
   end;
 
 /// <summary>Cria o cliente HTTP padrão (System.Net.HttpClient no Delphi;
-/// fphttpclient + OpenSSL no Free Pascal).</summary>
+/// curl com verificacao TLS no Free Pascal).</summary>
 function NovoHttpClient: IHttpClient;
 
 /// <summary>GET com retry em timeout, falha de rede ou status 5xx.</summary>
@@ -44,8 +44,9 @@ function GetComRetry(const AHttp: IHttpClient; const AUrl: string;
 implementation
 
 uses
-  SysUtils, Classes, PascalBrasil.Exceptions
-  {$IFDEF FPC}, fphttpclient, opensslsockets{$ELSE}, System.Net.HttpClient{$ENDIF};
+  SysUtils, PascalBrasil.Exceptions
+  {$IFDEF FPC}, Process{$IFDEF MSWINDOWS}, Windows{$ENDIF}
+  {$ELSE}, System.Net.HttpClient{$ENDIF};
 
 class function TConsultaConfig.Padrao: TConsultaConfig;
 begin
@@ -54,6 +55,7 @@ begin
   Result.IntervaloMs := 300;
 end;
 
+{$IFNDEF FPC}
 function PareceTimeout(const AMsg: string): Boolean;
 var
   M: string;
@@ -69,6 +71,7 @@ begin
     raise ETimeout.Create('Tempo esgotado na consulta HTTP');
   raise EConsultaFalhou.Create('Falha no transporte HTTP');
 end;
+{$ENDIF}
 
 type
   TRtlHttpClient = class(TInterfacedObject, IHttpClient)
@@ -77,31 +80,66 @@ type
   end;
 
 {$IFDEF FPC}
+function CurlExecutable: string;
+{$IFDEF MSWINDOWS}
+var
+  LDirectory: array[0..MAX_PATH] of Char;
+  LLength: Cardinal;
+begin
+  LLength := GetSystemDirectory(@LDirectory[0], Length(LDirectory));
+  if (LLength = 0) or (LLength >= Cardinal(Length(LDirectory))) then
+    Exit('');
+  Result := IncludeTrailingPathDelimiter(StrPas(@LDirectory[0])) + 'curl.exe';
+end;
+{$ELSE}
+begin
+  Result := FileSearch('curl', GetEnvironmentVariable('PATH'), False);
+end;
+{$ENDIF}
+
 function TRtlHttpClient.Get(const AUrl: string; ATimeoutMs: Integer): THttpResposta;
 var
-  LClient: TFPHTTPClient;
-  LStream: TStringStream;
+  LExecutable, LOutput, LTimeout: string;
+  LExitStatus: Integer;
+  LFormat: TFormatSettings;
 begin
-  LClient := TFPHTTPClient.Create(nil);
-  LStream := TStringStream.Create('');
+  if not SameText(Copy(AUrl, 1, 8), 'https://') then
+    raise EConsultaFalhou.Create('A consulta exige HTTPS');
+  if ATimeoutMs <= 0 then
+    raise EParametroInvalido.Create('Timeout deve ser positivo');
+
+  LExecutable := CurlExecutable;
+  if (LExecutable = '') or not FileExists(LExecutable) then
+    raise EConsultaFalhou.Create('Executavel curl nao encontrado');
+  LFormat := DefaultFormatSettings;
+  LFormat.DecimalSeparator := '.';
+  LTimeout := FormatFloat('0.000', ATimeoutMs / 1000, LFormat);
+
+  // Ignora curlrc e passa a URL como argumento literal. A validacao da cadeia
+  // e do hostname fica a cargo do backend TLS do curl.
   try
-    LClient.ConnectTimeout := ATimeoutMs;
-    LClient.IOTimeout := ATimeoutMs;
-    LClient.AllowRedirect := False;
-    LClient.AddHeader('User-Agent', 'PascalBrasil');
-    LClient.AddHeader('Accept', 'application/json');
-    try
-      LClient.HTTPMethod('GET', AUrl, LStream, []);
-    except
-      on E: Exception do
-        RelancarComoConsulta(E);
-    end;
-    Result.StatusCode := LClient.ResponseStatusCode;
-    Result.Corpo := LStream.DataString;
-  finally
-    LStream.Free;
-    LClient.Free;
+    if RunCommandInDir('', LExecutable, ['--disable', '--silent', '--globoff',
+      '--proto', '=https', '--tlsv1.2', '--max-time', LTimeout, '--max-filesize', '1048576',
+      '--user-agent', 'PascalBrasil', '--header', 'Accept: application/json',
+      '--write-out', '%{http_code}', '--', AUrl], LOutput, LExitStatus, [], swoHide) <> 0 then
+      raise EConsultaFalhou.Create('Falha ao executar curl');
+  except
+    on E: EProcess do
+      raise EConsultaFalhou.Create('Falha ao executar curl');
   end;
+  case LExitStatus of
+    0: ;
+    28: raise ETimeout.Create('Tempo esgotado na consulta HTTP');
+    60: raise EConsultaFalhou.Create('Certificado HTTPS rejeitado');
+  else
+    raise EConsultaFalhou.CreateFmt('Falha no transporte HTTP (curl %d)', [LExitStatus]);
+  end;
+  if Length(LOutput) < 3 then
+    raise EConsultaFalhou.Create('Resposta HTTP sem status');
+  Result.StatusCode := StrToIntDef(Copy(LOutput, Length(LOutput) - 2, 3), 0);
+  if (Result.StatusCode < 100) or (Result.StatusCode > 599) then
+    raise EConsultaFalhou.Create('Status HTTP invalido');
+  Result.Corpo := Copy(LOutput, 1, Length(LOutput) - 3);
 end;
 {$ELSE}
 function TRtlHttpClient.Get(const AUrl: string; ATimeoutMs: Integer): THttpResposta;

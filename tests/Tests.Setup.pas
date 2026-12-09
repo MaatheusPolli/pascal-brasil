@@ -15,12 +15,17 @@ type
     procedure TryStrToUF_ReconheceSigla;
     procedure OnlyDigits_RemoveNaoNumericos;
     procedure Pis_ValidaFormatoEDigito;
+    procedure Versao_IncluiBuild;
+    {$IFDEF FPC}
+    procedure TransportePadrao_RecusaHttp;
+    {$ENDIF}
   end;
 
 implementation
 
 uses
-  PascalBrasil.Types, PascalBrasil.Pis;
+  SysUtils, PascalBrasil.Types, PascalBrasil.Pis, PascalBrasil.Version
+  {$IFDEF FPC}, PascalBrasil.Http, PascalBrasil.Exceptions{$ENDIF};
 
 procedure TSetupTests.TryStrToUF_ReconheceSigla;
 var
@@ -46,6 +51,26 @@ begin
   Assert.IsFalse(TPis.IsValid('00000000000'));
   TPis.Validate('12000000004');
 end;
+
+procedure TSetupTests.Versao_IncluiBuild;
+begin
+  Assert.IsTrue(PascalBrasilBuild > 0);
+  Assert.AreEqual(PascalBrasilVersion + '+build.' + IntToStr(PascalBrasilBuild),
+    PascalBrasilFullVersion);
+end;
+
+{$IFDEF FPC}
+procedure TSetupTests.TransportePadrao_RecusaHttp;
+begin
+  try
+    NovoHttpClient.Get('http://localhost', 1000);
+    Assert.Fail('Esperava rejeicao de HTTP sem TLS');
+  except
+    on E: EConsultaFalhou do
+      Assert.AreEqual('A consulta exige HTTPS', E.Message);
+  end;
+end;
+{$ENDIF}
 
 initialization
   TDUnitX.RegisterTestFixture(TSetupTests);

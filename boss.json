@@ -1,7 +1,7 @@
 {
   "name": "pascal-brasil",
   "description": "Utilitários brasileiros para Delphi: CPF, CNPJ, IE, máscaras, PIX, consultas de CEP e CNPJ",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "homepage": "https://github.com/MaatheusPolli/pascal-brasil",
   "mainsrc": "src/",
   "browsingpath": "src/;src/Documentos/;src/Mascaras/;src/Pix/;src/Consultas/",

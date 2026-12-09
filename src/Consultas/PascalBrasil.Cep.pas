@@ -134,15 +134,17 @@ end;
 
 function TCepClient.Consultar(const ACep: string): TEndereco;
 var
-  LCep, LUltimoErro: string;
+  LCep, LEntrada, LUltimoErro: string;
   LProvider: TCepProvider;
   LResultado: TResultado;
   LNaoEncontrado, LUltimoTimeout: Boolean;
   LUltimoStatus: Integer;
 begin
-  LCep := OnlyDigits(ACep);
-  if Length(LCep) <> 8 then
-    raise EDocumentoInvalido.CreateFmt('CEP deve ter 8 dígitos: "%s"', [ACep]);
+  LEntrada := Trim(ACep);
+  LCep := OnlyDigits(LEntrada);
+  if (Length(LCep) <> 8) or ((LEntrada <> LCep) and
+    (LEntrada <> Copy(LCep, 1, 5) + '-' + Copy(LCep, 6, 3))) then
+    raise EDocumentoInvalido.Create('CEP deve ter 8 dígitos ou usar o formato 00000-000');
   if Length(FProviders) = 0 then
     raise EParametroInvalido.Create('Nenhum provider de CEP configurado');
 

@@ -25,6 +25,7 @@ type
     procedure BrasilApi_Sucesso_MapeiaCampos;
     procedure BrasilApi_404_FallbackReceitaWs;
     procedure BrasilApi_CnpjDivergente_Fallback;
+    procedure Alfanumerico_EnviaSemMascaraETentaFallback;
     procedure ReceitaWs_StatusErro_NaoEncontrado;
     procedure Timeout_EmTodos_LevantaETimeout;
     procedure JsonMalformado_EmTodos_Levanta;
@@ -135,6 +136,20 @@ begin
   FMock.Responder('brasilapi', 200, '{"cnpj":"12345678000195"}');
   FMock.ResponderFixture('receitaws', 200, 'receitaws_ok.json');
   Assert.AreEqual('ReceitaWS', FClient.Consultar(FCnpj).Provider);
+end;
+
+procedure TCnpjConsultaTests.Alfanumerico_EnviaSemMascaraETentaFallback;
+var
+  LEmpresa: TEmpresa;
+begin
+  FCnpj := '12.abc.345/01de-35';
+  FMock.Responder('brasilapi.com.br/api/cnpj/v1/12ABC34501DE35', 400, '{}');
+  FMock.Responder('receitaws.com.br/v1/cnpj/12ABC34501DE35', 200,
+    '{"status":"OK","cnpj":"12.ABC.345/01DE-35","nome":"EMPRESA EXEMPLO"}');
+  LEmpresa := FClient.Consultar(FCnpj);
+  Assert.AreEqual('12ABC34501DE35', LEmpresa.Cnpj);
+  Assert.AreEqual('ReceitaWS', LEmpresa.Provider);
+  Assert.AreEqual(1, FMock.Chamadas('brasilapi'));
 end;
 
 initialization

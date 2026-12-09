@@ -31,12 +31,15 @@ type
     procedure TxidInvalido_Levanta;
     procedure ChaveLonga_Levanta;
     procedure Tlv_Truncado_Levanta;
+    procedure PixelPix_EmailComValorETxid;
+    procedure LerPayload_RoundTrip;
+    procedure LerPayload_RecusaCrcECamposInvalidos;
   end;
 
 implementation
 
 uses
-  SysUtils, PascalBrasil.Pix.Tlv, PascalBrasil.Exceptions;
+  SysUtils, PascalBrasil.Pix.Tlv, PascalBrasil.Pix.Crc16, PascalBrasil.Exceptions;
 
 // Exemplo do Manual do BR Code (Bacen), chave aleatória, sem valor.
 const
@@ -212,6 +215,63 @@ begin
     on E: EParametroInvalido do
       Assert.IsNotEmpty(E.Message);
   end;
+end;
+
+procedure TPixPayloadTests.PixelPix_EmailComValorETxid;
+begin
+  FOpcoes.Chave := 'loja@exemplo.com';
+  FOpcoes.NomeRecebedor := 'Loja Exemplo';
+  FOpcoes.Cidade := 'SAO PAULO';
+  FOpcoes.Valor := 99.90;
+  FOpcoes.Txid := 'PEDIDO123';
+  Assert.AreEqual('00020126380014br.gov.bcb.pix0116loja@exemplo.com' +
+    '520400005303986540599.905802BR5912Loja Exemplo6009SAO PAULO62130509PEDIDO1236304F849',
+    TPix.GerarPayload(FOpcoes));
+end;
+
+procedure TPixPayloadTests.LerPayload_RoundTrip;
+var
+  LResultado: TPixOptions;
+begin
+  LResultado := TPix.LerPayload(EXEMPLO_BACEN);
+  Assert.AreEqual('***', LResultado.Txid);
+  Assert.AreEqual(Currency(0), LResultado.Valor);
+  FOpcoes.Valor := 1234.56;
+  FOpcoes.Txid := 'PEDIDO42';
+  FOpcoes.Descricao := 'Pedido de teste';
+  LResultado := TPix.LerPayload(TPix.GerarPayload(FOpcoes));
+  Assert.AreEqual(FOpcoes.Chave, LResultado.Chave);
+  Assert.AreEqual(FOpcoes.NomeRecebedor, LResultado.NomeRecebedor);
+  Assert.AreEqual(FOpcoes.Cidade, LResultado.Cidade);
+  Assert.AreEqual(FOpcoes.Valor, LResultado.Valor);
+  Assert.AreEqual(FOpcoes.Txid, LResultado.Txid);
+  Assert.AreEqual(FOpcoes.Descricao, LResultado.Descricao);
+end;
+
+procedure TPixPayloadTests.LerPayload_RecusaCrcECamposInvalidos;
+  procedure EsperarErro(const APayload: string);
+  begin
+    try
+      TPix.LerPayload(APayload);
+      Assert.Fail('Esperava payload invalido');
+    except
+      on E: EParametroInvalido do Assert.IsNotEmpty(E.Message);
+    end;
+  end;
+  procedure ComCrcValido(const ADe, APara: string);
+  var
+    LBase: string;
+  begin
+    LBase := StringReplace(Copy(EXEMPLO_BACEN, 1, Length(EXEMPLO_BACEN) - 4),
+      ADe, APara, []);
+    EsperarErro(LBase + TCrc16.CalcularHex(LBase));
+  end;
+begin
+  EsperarErro(EXEMPLO_BACEN + '0');
+  ComCrcValido('5802BR', '5802US');
+  ComCrcValido('5802BR', '5405-1.005802BR');
+  ComCrcValido('5802BR', '5802BR5802BR');
+  ComCrcValido('6008BRASILIA', '');
 end;
 
 initialization

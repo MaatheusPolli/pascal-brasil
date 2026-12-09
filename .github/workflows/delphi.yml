@@ -23,12 +23,20 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Compilar e executar DUnitX
+      - name: Validar versão e número de build
+        id: version
+        shell: powershell
+        run: |
+          $version = ./scripts/check-version.ps1
+          [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "version=$version`n")
+      - name: Executar DUnitX e compilar VclDemo
         shell: powershell
         run: .\build.ps1
       - name: Publicar resultados
-        if: always()
+        if: always() && steps.version.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: dunitx-results
-          path: tests/bin/dunitx-results.xml
+          name: pascalbrasil-delphi-${{ steps.version.outputs.version }}
+          path: |
+            tests/bin/dunitx-results.xml
+            samples/VclDemo/bin/VclDemo.exe

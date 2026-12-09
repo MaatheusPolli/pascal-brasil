@@ -1,10 +1,18 @@
 # PascalBrasil
 
+**Versão atual**: `0.2.0+build.2`
+
 [![FPC](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/fpc.yml/badge.svg)](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/fpc.yml)
 [![Delphi](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/delphi.yml/badge.svg)](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/delphi.yml)
 [![Licença: MIT pessoal + comercial](https://img.shields.io/badge/licen%C3%A7a-MIT%20pessoal%20%2B%20comercial-blue.svg)](LICENSE)
 
 Biblioteca Delphi com utilitários brasileiros: validação de documentos (CPF, CNPJ **alfanumérico**, PIS/PASEP, IE das 27 UFs), máscaras, payload **PIX copia e cola** e consulta de **CEP** e **CNPJ** — com testes automatizados, sem dependências além da RTL, e compatível com Free Pascal.
+
+## Versionamento
+
+A unidade `PascalBrasil.Version` define a versão SemVer e o número de build. Cada conjunto de alterações entregue incrementa o build. Incremente também a versão SemVer conforme o impacto da entrega (patch, minor ou major) e mantenha `boss.json` e a versão acima em sincronia. Rode `pwsh -File scripts/check-version.ps1` antes de enviar a alteração.
+
+O `ConsoleDemo --version` imprime a versão completa. No Windows ou Linux, `pwsh -File scripts/build-fpc.ps1` compila e testa o núcleo sem Delphi. Os artefatos da CI usam essa mesma identificação.
 
 ## Instalação
 
@@ -130,7 +138,7 @@ Vetores de referência: CRC16 `"123456789"` → `29B1`; payload PIX idêntico ao
 
 ## Compatibilidade
 
-Delphi 10.4+ e Free Pascal 3.2+ (`{$MODE DELPHI}`). No FPC, `string` é tratada como UTF-8 (convenção Lazarus) e as consultas HTTPS usam `fphttpclient` + OpenSSL (no Windows, as DLLs do OpenSSL precisam estar no PATH).
+Delphi 10.4+ e Free Pascal 3.2+ (`{$MODE DELPHI}`). No FPC, `string` é tratada como UTF-8 (convenção Lazarus) e as consultas HTTPS usam curl com validação TLS. No Windows, o adaptador usa o curl do sistema. Nos demais sistemas, usa o curl do PATH.
 
 ## Status
 
