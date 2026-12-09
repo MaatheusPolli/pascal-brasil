@@ -21,14 +21,18 @@ uses
 
 class function TCrc16.Calcular(const AValue: string): Word;
 var
-  LBytes: TBytes;
+  LBytes: {$IFDEF FPC}RawByteString{$ELSE}UTF8String{$ENDIF};
   I, J: Integer;
 begin
-  LBytes := TEncoding.UTF8.GetBytes(AValue);
+  {$IFDEF FPC}
+  LBytes := AValue;
+  {$ELSE}
+  LBytes := UTF8String(AValue);
+  {$ENDIF}
   Result := $FFFF;
-  for I := 0 to High(LBytes) do
+  for I := 1 to Length(LBytes) do
   begin
-    Result := Result xor (Word(LBytes[I]) shl 8);
+    Result := Result xor (Word(Ord(LBytes[I])) shl 8);
     for J := 1 to 8 do
       if (Result and $8000) <> 0 then
         Result := Word((Result shl 1) xor $1021)

@@ -29,6 +29,7 @@ type
     procedure ViaCep_Timeout_FallbackBrasilApi;
     procedure ViaCep_5xx_Retry_DepoisSucesso;
     procedure ViaCep_JsonMalformado_Fallback;
+    procedure ViaCep_RespostaIncompleta_Fallback;
     procedure ProviderUnico_BrasilApi;
     procedure NaoEncontrado_EmTodos_Levanta404;
     procedure Timeout_EmTodos_LevantaETimeout;
@@ -184,6 +185,13 @@ begin
   FCep := '1234';
   Assert.WillRaise(Consultar, EDocumentoInvalido);
   Assert.AreEqual('', FMock.UltimaUrl);
+end;
+
+procedure TCepTests.ViaCep_RespostaIncompleta_Fallback;
+begin
+  FMock.Responder('viacep', 200, '{}');
+  FMock.ResponderFixture('brasilapi', 200, 'brasilapi_cep_ok.json');
+  Assert.AreEqual('BrasilAPI', FClient.Consultar(FCep).Provider);
 end;
 
 initialization

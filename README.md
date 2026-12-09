@@ -4,7 +4,7 @@
 [![Delphi](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/delphi.yml/badge.svg)](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/delphi.yml)
 [![Licença: MIT pessoal + comercial](https://img.shields.io/badge/licen%C3%A7a-MIT%20pessoal%20%2B%20comercial-blue.svg)](LICENSE)
 
-Biblioteca Delphi com utilitários brasileiros: validação de documentos (CPF, CNPJ **alfanumérico**, IE das 27 UFs), máscaras, payload **PIX copia e cola** e consulta de **CEP** e **CNPJ** — com testes automatizados, sem dependências além da RTL, e compatível com Free Pascal.
+Biblioteca Delphi com utilitários brasileiros: validação de documentos (CPF, CNPJ **alfanumérico**, PIS/PASEP, IE das 27 UFs), máscaras, payload **PIX copia e cola** e consulta de **CEP** e **CNPJ** — com testes automatizados, sem dependências além da RTL, e compatível com Free Pascal.
 
 ## Instalação
 
@@ -18,7 +18,7 @@ Sem Boss: adicione `src` e suas subpastas ao *Library Path*. Detalhes em [docs/i
 
 | Módulo | Unidades | Rede? |
 |--------|----------|:-----:|
-| Documentos | `PascalBrasil.Cpf`, `PascalBrasil.Cnpj`, `PascalBrasil.InscricaoEstadual`, `PascalBrasil.Modulo11` | não |
+| Documentos | `PascalBrasil.Cpf`, `PascalBrasil.Cnpj`, `PascalBrasil.Pis`, `PascalBrasil.InscricaoEstadual`, `PascalBrasil.Modulo11` | não |
 | Máscaras | `PascalBrasil.Mask` | não |
 | PIX | `PascalBrasil.Pix.Payload`, `PascalBrasil.Pix.Tlv`, `PascalBrasil.Pix.Crc16` | não |
 | Consultas | `PascalBrasil.Cep`, `PascalBrasil.Cnpj.Consulta`, `PascalBrasil.Http` | sim |
@@ -31,10 +31,11 @@ As unidades são independentes: usar só documentos não linka nada de rede.
 ### Documentos
 
 ```pascal
-uses PascalBrasil.Cpf, PascalBrasil.Cnpj, PascalBrasil.InscricaoEstadual;
+uses PascalBrasil.Cpf, PascalBrasil.Cnpj, PascalBrasil.Pis, PascalBrasil.InscricaoEstadual;
 
 TCpf.IsValid('529.982.247-25');            // True
 TCpf.Format('52998224725');                // '529.982.247-25'
+TPis.IsValid('120.00000.00-4');             // True (dígito verificador)
 TCpf.Generate(True);                       // CPF válido aleatório, formatado
 
 TCnpj.IsValid('11.222.333/0001-81');       // True

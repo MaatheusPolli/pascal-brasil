@@ -67,6 +67,7 @@ function Decrescente(AInicio: Integer): TArray<Integer>;
 var
   I: Integer;
 begin
+  Result := nil;
   SetLength(Result, AInicio - 1);
   for I := 0 to High(Result) do
     Result[I] := AInicio - I;
@@ -77,6 +78,7 @@ function Ciclo9(N: Integer): TArray<Integer>;
 var
   I, P: Integer;
 begin
+  Result := nil;
   SetLength(Result, N);
   P := 2;
   for I := N - 1 downto 0 do

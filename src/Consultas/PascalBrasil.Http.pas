@@ -63,11 +63,11 @@ begin
     (Pos('12002', M) > 0) or (Pos('tempo limite', M) > 0);
 end;
 
-procedure RelancarComoConsulta(E: Exception; const AUrl: string);
+procedure RelancarComoConsulta(E: Exception);
 begin
   if PareceTimeout(E.Message) then
-    raise ETimeout.CreateFmt('Tempo esgotado ao consultar %s', [AUrl]);
-  raise EConsultaFalhou.Create(Format('Falha ao consultar %s: %s', [AUrl, E.Message]));
+    raise ETimeout.Create('Tempo esgotado na consulta HTTP');
+  raise EConsultaFalhou.Create('Falha no transporte HTTP');
 end;
 
 type
@@ -85,15 +85,16 @@ begin
   LClient := TFPHTTPClient.Create(nil);
   LStream := TStringStream.Create('');
   try
+    LClient.ConnectTimeout := ATimeoutMs;
     LClient.IOTimeout := ATimeoutMs;
-    LClient.AllowRedirect := True;
+    LClient.AllowRedirect := False;
     LClient.AddHeader('User-Agent', 'PascalBrasil');
     LClient.AddHeader('Accept', 'application/json');
     try
       LClient.HTTPMethod('GET', AUrl, LStream, []);
     except
       on E: Exception do
-        RelancarComoConsulta(E, AUrl);
+        RelancarComoConsulta(E);
     end;
     Result.StatusCode := LClient.ResponseStatusCode;
     Result.Corpo := LStream.DataString;
@@ -110,6 +111,7 @@ var
 begin
   LClient := THTTPClient.Create;
   try
+    LClient.HandleRedirects := False;
     LClient.ConnectionTimeout := ATimeoutMs;
     LClient.ResponseTimeout := ATimeoutMs;
     LClient.CustomHeaders['User-Agent'] := 'PascalBrasil';
@@ -118,7 +120,7 @@ begin
       LResp := LClient.Get(AUrl);
     except
       on E: Exception do
-        RelancarComoConsulta(E, AUrl);
+        RelancarComoConsulta(E);
     end;
     Result.StatusCode := LResp.StatusCode;
     Result.Corpo := LResp.ContentAsString(TEncoding.UTF8);

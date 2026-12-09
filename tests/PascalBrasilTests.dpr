@@ -11,6 +11,7 @@ uses
   PascalBrasil.Types in '..\src\PascalBrasil.Types.pas',
   PascalBrasil.Exceptions in '..\src\PascalBrasil.Exceptions.pas',
   PascalBrasil.Modulo11 in '..\src\Documentos\PascalBrasil.Modulo11.pas',
+  PascalBrasil.Pis in '..\src\Documentos\PascalBrasil.Pis.pas',
   PascalBrasil.Cpf in '..\src\Documentos\PascalBrasil.Cpf.pas',
   PascalBrasil.Cnpj in '..\src\Documentos\PascalBrasil.Cnpj.pas',
   PascalBrasil.InscricaoEstadual in '..\src\Documentos\PascalBrasil.InscricaoEstadual.pas',

@@ -43,8 +43,8 @@ begin
   try
     FRaiz := GetJSON(ATexto);
   except
-    on E: Exception do
-      raise EConsultaFalhou.Create('Resposta JSON malformada: ' + E.Message);
+    on E: EJSONParser do
+      raise EConsultaFalhou.Create('Resposta JSON malformada');
   end;
   {$ELSE}
   FRaiz := TJSONObject.ParseJSONValue(ATexto);

@@ -198,6 +198,20 @@ end;
 procedure TPixPayloadTests.Tlv_Truncado_Levanta;
 begin
   Assert.WillRaise(DecodificarTruncado, EParametroInvalido);
+  try
+    TTlv.Decode('0101');
+    Assert.Fail('Esperava erro para valor ausente');
+  except
+    on E: EParametroInvalido do
+      Assert.IsNotEmpty(E.Message);
+  end;
+  try
+    TTlv.Decode('XX+1A');
+    Assert.Fail('Esperava erro para cabecalho invalido');
+  except
+    on E: EParametroInvalido do
+      Assert.IsNotEmpty(E.Message);
+  end;
 end;
 
 initialization

@@ -45,12 +45,17 @@ end;
 
 function OnlyDigits(const AValue: string): string;
 var
-  I: Integer;
+  I, LCount: Integer;
 begin
-  Result := '';
+  SetLength(Result, Length(AValue));
+  LCount := 0;
   for I := 1 to Length(AValue) do
     if CharInSet(AValue[I], ['0'..'9']) then
-      Result := Result + AValue[I];
+    begin
+      Inc(LCount);
+      Result[LCount] := AValue[I];
+    end;
+  SetLength(Result, LCount);
 end;
 
 end.

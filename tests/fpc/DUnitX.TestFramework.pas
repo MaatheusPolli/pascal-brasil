@@ -91,7 +91,7 @@ end;
 
 class procedure Assert.StartsWith(const APrefix, AValue: string; const AMsg: string);
 begin
-  if Copy(AValue, 1, Length(APrefix)) <> APrefix then
+  if (APrefix <> '') and (Pos(APrefix, AValue) <> 1) then
     Fail(Format('"%s" não começa com "%s". %s', [AValue, APrefix, AMsg]));
 end;
 
@@ -137,11 +137,7 @@ type
     Name: PShortString;
     Addr: CodePointer;
   end;
-  TMethodNameTable = packed record
-    Count: DWord;
-    Entries: array[0..0] of TMethodNameRec;
-  end;
-  PMethodNameTable = ^TMethodNameTable;
+  PMethodNameRec = ^TMethodNameRec;
 
 procedure CallByName(AInstance: TObject; const AName: string);
 var
@@ -156,7 +152,8 @@ end;
 function RunAllTests: Integer;
 var
   I, J: Integer;
-  LTable: PMethodNameTable;
+  LCount: PDWord;
+  LEntry: PMethodNameRec;
   LName: string;
   LInstance: TObject;
   LMethod: TMethod;
@@ -166,11 +163,14 @@ begin
   LTotal := 0;
   for I := 0 to High(GFixtures) do
   begin
-    LTable := PMethodNameTable(PPointer(PByte(GFixtures[I]) + vmtMethodTable)^);
-    if LTable = nil then Continue;
-    for J := 0 to Integer(LTable^.Count) - 1 do
+    LCount := PDWord(PPointer(PByte(GFixtures[I]) + vmtMethodTable)^);
+    if LCount = nil then Continue;
+    LEntry := PMethodNameRec(PByte(LCount) + SizeOf(DWord));
+    for J := 0 to Integer(LCount^) - 1 do
     begin
-      LName := string(LTable^.Entries[J].Name^);
+      LName := string(LEntry^.Name^);
+      LMethod.Code := LEntry^.Addr;
+      Inc(LEntry);
       if SameText(LName, 'Setup') or SameText(LName, 'TearDown') then Continue;
       Inc(LTotal);
       LInstance := GFixtures[I].Create;
@@ -178,7 +178,6 @@ begin
         try
           CallByName(LInstance, 'Setup');
           try
-            LMethod.Code := LTable^.Entries[J].Addr;
             LMethod.Data := LInstance;
             TTestMethod(LMethod)();
           finally

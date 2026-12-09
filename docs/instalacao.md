@@ -33,6 +33,7 @@ No Lazarus, adicione as mesmas pastas em *Project Options > Paths > Other unit f
 
 - Strings são tratadas como UTF-8 (padrão do Lazarus).
 - As consultas usam `fphttpclient` + `opensslsockets`. No Windows, coloque `libssl-*.dll` e `libcrypto-*.dll` junto do executável ou no PATH.
+- Para consultas que exijam validação de cadeia e hostname no FPC 3.2.2, injete um `IHttpClient` com essas verificações habilitadas. Reserve o adaptador padrão dessa versão para demonstrações com dados fictícios. [Código do transporte TLS no FPC 3.2.2](https://github.com/fpc/FPCSource/blob/release_3_2_2/packages/openssl/src/opensslsockets.pp).
 
 ## Rodando os testes
 
@@ -45,4 +46,4 @@ No Lazarus, adicione as mesmas pastas em *Project Options > Paths > Other unit f
 ## CI
 
 - `.github/workflows/fpc.yml` — Ubuntu, instala FPC e roda a suíte completa.
-- `.github/workflows/delphi.yml` — exige um runner self-hosted Windows com Delphi (label `delphi`), pois os runners do GitHub não têm Delphi.
+- `.github/workflows/delphi.yml` — execução manual. Exige um runner self-hosted Windows com Delphi (label `delphi`), pois os runners do GitHub não têm Delphi.

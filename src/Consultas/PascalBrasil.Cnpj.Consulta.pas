@@ -86,6 +86,8 @@ begin
   J := TJsonLeitor.Create(R.Corpo);
   try
     AEmpresa.Cnpj := TCnpj.Unformat(J.Str('cnpj'));
+    if AEmpresa.Cnpj <> ACnpj then
+      raise EConsultaFalhou.Create('Resposta com CNPJ ausente ou divergente');
     AEmpresa.RazaoSocial := J.Str('razao_social');
     AEmpresa.NomeFantasia := J.Str('nome_fantasia');
     AEmpresa.Situacao := J.Str('descricao_situacao_cadastral');
@@ -121,6 +123,8 @@ begin
     if SameText(J.Str('status'), 'ERROR') then
       Exit(rNaoEncontrado);
     AEmpresa.Cnpj := TCnpj.Unformat(J.Str('cnpj'));
+    if AEmpresa.Cnpj <> ACnpj then
+      raise EConsultaFalhou.Create('Resposta com CNPJ ausente ou divergente');
     AEmpresa.RazaoSocial := J.Str('nome');
     AEmpresa.NomeFantasia := J.Str('fantasia');
     AEmpresa.Situacao := J.Str('situacao');

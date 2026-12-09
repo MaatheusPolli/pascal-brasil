@@ -85,9 +85,11 @@ begin
     raise EConsultaFalhou.Create(Format('ViaCEP respondeu HTTP %d', [R.StatusCode]), R.StatusCode);
   J := TJsonLeitor.Create(R.Corpo);
   try
-    if J.Has('erro') then
+    if SameText(J.Str('erro'), 'true') then
       Exit(rNaoEncontrado);
     AEndereco.Cep := OnlyDigits(J.Str('cep'));
+    if AEndereco.Cep <> ACep then
+      raise EConsultaFalhou.Create('Resposta com CEP ausente ou divergente');
     AEndereco.Logradouro := J.Str('logradouro');
     AEndereco.Complemento := J.Str('complemento');
     AEndereco.Bairro := J.Str('bairro');
@@ -115,6 +117,8 @@ begin
   J := TJsonLeitor.Create(R.Corpo);
   try
     AEndereco.Cep := OnlyDigits(J.Str('cep'));
+    if AEndereco.Cep <> ACep then
+      raise EConsultaFalhou.Create('Resposta com CEP ausente ou divergente');
     AEndereco.Logradouro := J.Str('street');
     AEndereco.Complemento := '';
     AEndereco.Bairro := J.Str('neighborhood');

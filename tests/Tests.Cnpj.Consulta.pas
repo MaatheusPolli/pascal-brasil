@@ -24,6 +24,7 @@ type
     procedure TearDown;
     procedure BrasilApi_Sucesso_MapeiaCampos;
     procedure BrasilApi_404_FallbackReceitaWs;
+    procedure BrasilApi_CnpjDivergente_Fallback;
     procedure ReceitaWs_StatusErro_NaoEncontrado;
     procedure Timeout_EmTodos_LevantaETimeout;
     procedure JsonMalformado_EmTodos_Levanta;
@@ -127,6 +128,13 @@ begin
   FCnpj := '11.222.333/0001-80';
   Assert.WillRaise(Consultar, EDocumentoInvalido);
   Assert.AreEqual('', FMock.UltimaUrl);
+end;
+
+procedure TCnpjConsultaTests.BrasilApi_CnpjDivergente_Fallback;
+begin
+  FMock.Responder('brasilapi', 200, '{"cnpj":"12345678000195"}');
+  FMock.ResponderFixture('receitaws', 200, 'receitaws_ok.json');
+  Assert.AreEqual('ReceitaWS', FClient.Consultar(FCnpj).Provider);
 end;
 
 initialization

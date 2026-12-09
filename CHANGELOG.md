@@ -4,6 +4,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Não lançado]
 
+- Adicionada validação local de PIS/PASEP, com exemplo e cobertura na suíte.
+- Corrigida a decodificação TLV para rejeitar cabeçalhos inválidos e valores truncados.
+- Consultas rejeitam respostas com identificador ausente ou divergente. O transporte padrão desabilita redirecionamentos e omite URLs e detalhes brutos nas exceções de rede.
+- O CRC no FPC usa os bytes UTF-8 recebidos, sem reconversão pela página de códigos do sistema.
+- O script Delphi verifica se a compilação gerou um executável novo antes de rodar a suíte.
+
 ## [0.1.0] - 2026-09-28
 
 ### Adicionado

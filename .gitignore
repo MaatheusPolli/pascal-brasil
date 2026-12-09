@@ -6,7 +6,8 @@ Curriculo.md
 # Ignorar variáveis de ambiente
 .env
 .env.local
-.env.*.local
+.env.*
+!.env.example
 
 # Ignorar dependências
 node_modules/
@@ -38,4 +39,8 @@ docs/post-linkedin.md
 
 # Binários gerados pelos testes FPC e exemplos
 tests/fpc/bin/
+tests/bin/
+*.dcu
+*.dproj.local
+*.identcache
 samples/**/bin/

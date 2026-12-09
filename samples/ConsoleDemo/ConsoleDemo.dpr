@@ -12,6 +12,7 @@ uses
   SysUtils,
   PascalBrasil.Exceptions,
   PascalBrasil.Cpf,
+  PascalBrasil.Pis,
   PascalBrasil.Cnpj,
   PascalBrasil.InscricaoEstadual,
   PascalBrasil.Mask,
@@ -30,6 +31,7 @@ var
   LCpf: string;
 begin
   Titulo('Documentos');
+  Writeln('PIS 120.00000.00-4 valido? ', BoolToStr(TPis.IsValid('120.00000.00-4'), True));
   Writeln('CPF 529.982.247-25 valido? ', BoolToStr(TCpf.IsValid('529.982.247-25'), True));
   Writeln('CPF 111.111.111-11 valido? ', BoolToStr(TCpf.IsValid('111.111.111-11'), True));
   LCpf := TCpf.Generate(True);

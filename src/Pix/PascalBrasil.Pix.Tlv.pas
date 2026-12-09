@@ -41,23 +41,29 @@ end;
 
 class function TTlv.Decode(const ADados: string): TTlvItems;
 var
-  P, LTam: Integer;
-  LItem: TTlvItem;
+  P, I, LTam, LCount: Integer;
 begin
-  SetLength(Result, 0);
+  Result := nil;
+  LCount := 0;
   P := 1;
   while P <= Length(ADados) do
   begin
-    if (P + 3 > Length(ADados)) or not TryStrToInt(Copy(ADados, P + 2, 2), LTam) then
-      raise EParametroInvalido.CreateFmt('TLV malformado na posição %d', [P]);
-    if P + 3 + LTam > Length(ADados) + 1 then
+    if Length(ADados) - P < 3 then
+      raise EParametroInvalido.CreateFmt('Cabeçalho TLV truncado na posição %d', [P]);
+    for I := P to P + 3 do
+      if not CharInSet(ADados[I], ['0'..'9']) then
+        raise EParametroInvalido.CreateFmt('TLV malformado na posição %d', [P]);
+    LTam := (Ord(ADados[P + 2]) - Ord('0')) * 10 + Ord(ADados[P + 3]) - Ord('0');
+    if LTam > Length(ADados) - P - 3 then
       raise EParametroInvalido.CreateFmt('TLV truncado na posição %d', [P]);
-    LItem.Id := Copy(ADados, P, 2);
-    LItem.Valor := Copy(ADados, P + 4, LTam);
-    SetLength(Result, Length(Result) + 1);
-    Result[High(Result)] := LItem;
+    if LCount = Length(Result) then
+      SetLength(Result, LCount * 2 + 8);
+    Result[LCount].Id := Copy(ADados, P, 2);
+    Result[LCount].Valor := Copy(ADados, P + 4, LTam);
+    Inc(LCount);
     Inc(P, 4 + LTam);
   end;
+  SetLength(Result, LCount);
 end;
 
 class function TTlv.Find(const AItems: TTlvItems; const AId: string): string;

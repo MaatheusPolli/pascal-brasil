@@ -36,6 +36,10 @@ Mesmos métodos de `TCpf`, mais:
 
 CNPJ alfanumérico: posições 1–12 aceitam `0-9A-Z` (minúsculas são normalizadas), DVs numéricos; valor de cada caractere = `Ord(c) - 48`, pesos 2..9.
 
+### TPis
+
+A unidade `PascalBrasil.Pis` oferece `IsValid(S): Boolean` e `Validate(S)`. A validação local usa módulo 11, aceita 11 dígitos ou a máscara `000.00000.00-0` e rejeita sequências repetidas. `Validate` levanta `EDocumentoInvalido` quando a validação falha. Existência e titularidade dependem de consulta cadastral.
+
 ### TInscricaoEstadual
 | Método | Descrição |
 |--------|-----------|

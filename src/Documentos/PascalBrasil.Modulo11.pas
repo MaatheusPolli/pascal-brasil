@@ -57,6 +57,7 @@ class function TModulo11.DeString(const AValue: string): TDigitos;
 var
   I: Integer;
 begin
+  Result := nil;
   SetLength(Result, Length(AValue));
   for I := 1 to Length(AValue) do
     Result[I - 1] := Ord(AValue[I]) - Ord('0');
