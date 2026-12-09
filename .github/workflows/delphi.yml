@@ -22,7 +22,7 @@ jobs:
     # de aguardar o limite máximo (~24h).
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Validar versão e número de build
         id: version
         shell: powershell
