@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Não lançado]
 
+## [0.2.1] — build 3
+
+- O gerador PIX rejeita valores que excedem o campo EMV ou arredondam para zero. O leitor aceita valores externos com até duas casas decimais e rejeita campos duplicados ou vazios nos níveis que interpreta.
+
 ## [0.2.0] — build 2
 
 - Leitura de PIX estático com CRC e campos obrigatórios validados por `TPix.LerPayload`.

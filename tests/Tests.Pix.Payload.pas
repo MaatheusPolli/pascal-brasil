@@ -33,6 +33,7 @@ type
     procedure Tlv_Truncado_Levanta;
     procedure PixelPix_EmailComValorETxid;
     procedure LerPayload_RoundTrip;
+    procedure Valor_LimitesELeituraInteroperavel;
     procedure LerPayload_RecusaCrcECamposInvalidos;
   end;
 
@@ -272,6 +273,32 @@ begin
   ComCrcValido('5802BR', '5405-1.005802BR');
   ComCrcValido('5802BR', '5802BR5802BR');
   ComCrcValido('6008BRASILIA', '');
+  ComCrcValido('5802BR', '6101A6101B5802BR');
+  ComCrcValido('000201', '010211000201');
+  ComCrcValido('5802BR', '54040.005802BR');
+end;
+
+procedure TPixPayloadTests.Valor_LimitesELeituraInteroperavel;
+var
+  LBase: string;
+  LResultado: TPixOptions;
+begin
+  FOpcoes.Valor := 9999999999.99;
+  LResultado := TPix.LerPayload(TPix.GerarPayload(FOpcoes));
+  Assert.AreEqual(FOpcoes.Valor, LResultado.Valor);
+  FOpcoes.Valor := 10000000000.00;
+  Assert.WillRaise(Gerar, EParametroInvalido);
+  FOpcoes.Valor := 0.0001;
+  Assert.WillRaise(Gerar, EParametroInvalido);
+
+  LBase := StringReplace(Copy(EXEMPLO_BACEN, 1, Length(EXEMPLO_BACEN) - 4),
+    '5802BR', '540498.75802BR', []);
+  LResultado := TPix.LerPayload(LBase + TCrc16.CalcularHex(LBase));
+  Assert.AreEqual(Currency(98.70), LResultado.Valor);
+  LBase := StringReplace(LBase, '540498.7', '540398.', []);
+  LResultado := TPix.LerPayload(LBase + TCrc16.CalcularHex(LBase));
+  FOpcoes.Valor := 98;
+  Assert.AreEqual(FOpcoes.Valor, LResultado.Valor);
 end;
 
 initialization

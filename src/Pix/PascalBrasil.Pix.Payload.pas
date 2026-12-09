@@ -50,6 +50,7 @@ const
   MAX_NOME = 25;
   MAX_CIDADE = 15;
   MAX_TXID = 25;
+  MAX_VALOR = 13;
 
 class function TPix.Normalizar(const AValue: string): string;
 const
@@ -101,6 +102,8 @@ begin
   LFs.DecimalSeparator := '.';
   LFs.ThousandSeparator := #0;
   Result := FormatFloat('0.00', AValor, LFs);
+  if (Length(Result) > MAX_VALOR) or (Result = '0.00') then
+    raise EParametroInvalido.Create('Valor PIX fora do intervalo representavel');
 end;
 
 class function TPix.GerarPayload(const AOptions: TPixOptions): string;
@@ -146,25 +149,30 @@ begin
   Result := Result + TCrc16.CalcularHex(Result);
 end;
 
-function CampoUnico(const AItens: TTlvItems; const AId: string;
-  AObrigatorio: Boolean = True): string;
+function DecodificarCampos(const ADados: string): TTlvItems;
 var
+  LEncontrados: array[0..99] of Boolean;
   LItem: TTlvItem;
-  LEncontrado: Boolean;
+  LId: Integer;
 begin
-  Result := '';
-  LEncontrado := False;
-  for LItem in AItens do
-    if LItem.Id = AId then
-    begin
-      if LEncontrado then
-        raise EParametroInvalido.CreateFmt('Campo PIX duplicado: %s', [AId]);
-      LEncontrado := True;
-      if LItem.Valor = '' then
-        raise EParametroInvalido.CreateFmt('Campo PIX vazio: %s', [AId]);
-      Result := LItem.Valor;
-    end;
-  if AObrigatorio and not LEncontrado then
+  Result := TTlv.Decode(ADados);
+  FillChar(LEncontrados, SizeOf(LEncontrados), 0);
+  for LItem in Result do
+  begin
+    LId := StrToInt(LItem.Id);
+    if LEncontrados[LId] then
+      raise EParametroInvalido.CreateFmt('Campo PIX duplicado: %s', [LItem.Id]);
+    if LItem.Valor = '' then
+      raise EParametroInvalido.CreateFmt('Campo PIX vazio: %s', [LItem.Id]);
+    LEncontrados[LId] := True;
+  end;
+end;
+
+function CampoPix(const AItens: TTlvItems; const AId: string;
+  AObrigatorio: Boolean = True): string;
+begin
+  Result := TTlv.Find(AItens, AId);
+  if AObrigatorio and (Result = '') then
     raise EParametroInvalido.CreateFmt('Campo PIX obrigatorio ausente: %s', [AId]);
 end;
 
@@ -177,38 +185,41 @@ var
 begin
   if not ValidarCrc(APayload) then
     raise EParametroInvalido.Create('CRC PIX invalido');
-  LItens := TTlv.Decode(APayload);
+  LItens := DecodificarCampos(APayload);
+  if LItens[0].Id <> '00' then
+    raise EParametroInvalido.Create('Indicador de formato PIX fora do primeiro campo');
   if LItens[High(LItens)].Id <> '63' then
     raise EParametroInvalido.Create('CRC PIX fora do campo final');
-  CampoUnico(LItens, '63');
-  LMetodo := CampoUnico(LItens, '01', False);
-  if (CampoUnico(LItens, '00') <> '01') or
+  LMetodo := CampoPix(LItens, '01', False);
+  if (CampoPix(LItens, '00') <> '01') or
      ((LMetodo <> '') and (LMetodo <> '11')) or
-     (Length(CampoUnico(LItens, '52')) <> 4) or
-     (CampoUnico(LItens, '53') <> '986') or (CampoUnico(LItens, '58') <> 'BR') then
+     (Length(CampoPix(LItens, '52')) <> 4) or
+     (CampoPix(LItens, '53') <> '986') or (CampoPix(LItens, '58') <> 'BR') then
     raise EParametroInvalido.Create('BR Code PIX estatico em BRL esperado');
 
-  LConta := TTlv.Decode(CampoUnico(LItens, '26'));
-  if not SameText(CampoUnico(LConta, '00'), GUI_PIX) then
+  LConta := DecodificarCampos(CampoPix(LItens, '26'));
+  if (CampoPix(LConta, '25', False) <> '') or (CampoPix(LConta, '03', False) <> '') then
+    raise EParametroInvalido.Create('Somente PIX estatico por chave e suportado');
+  if not SameText(CampoPix(LConta, '00'), GUI_PIX) then
     raise EParametroInvalido.Create('Identificador PIX invalido');
-  Result.Chave := CampoUnico(LConta, '01');
-  Result.Descricao := CampoUnico(LConta, '02', False);
-  Result.NomeRecebedor := CampoUnico(LItens, '59');
-  Result.Cidade := CampoUnico(LItens, '60');
-  LAdicional := TTlv.Decode(CampoUnico(LItens, '62'));
-  Result.Txid := CampoUnico(LAdicional, '05');
+  Result.Chave := CampoPix(LConta, '01');
+  Result.Descricao := CampoPix(LConta, '02', False);
+  Result.NomeRecebedor := CampoPix(LItens, '59');
+  Result.Cidade := CampoPix(LItens, '60');
+  LAdicional := DecodificarCampos(CampoPix(LItens, '62'));
+  Result.Txid := CampoPix(LAdicional, '05');
   if (Trim(Result.Chave) = '') or (Trim(Result.NomeRecebedor) = '') or
      (Trim(Result.Cidade) = '') or (Length(Result.NomeRecebedor) > MAX_NOME) or
      (Length(Result.Cidade) > MAX_CIDADE) or not TxidValido(Result.Txid) then
     raise EParametroInvalido.Create('Campos do recebedor ou Txid invalidos');
 
   Result.Valor := 0;
-  LValor := CampoUnico(LItens, '54', False);
+  LValor := CampoPix(LItens, '54', False);
   if LValor <> '' then
   begin
     LPonto := Pos('.', LValor);
-    if (Length(LValor) > 13) or ((LPonto > 0) and
-       ((LPonto = 1) or (Length(LValor) - LPonto <> 2))) then
+    if (Length(LValor) > MAX_VALOR) or ((LPonto > 0) and
+       ((LPonto = 1) or (Length(LValor) - LPonto > 2))) then
       raise EParametroInvalido.Create('Valor PIX invalido');
     for I := 1 to Length(LValor) do
       if (I <> LPonto) and not CharInSet(LValor[I], ['0'..'9']) then
@@ -216,7 +227,9 @@ begin
     LFmt := {$IFDEF FPC}DefaultFormatSettings{$ELSE}TFormatSettings.Create{$ENDIF};
     LFmt.DecimalSeparator := '.';
     LFmt.ThousandSeparator := #0;
-    if not TryStrToCurr(LValor, Result.Valor, LFmt) then
+    if LPonto = Length(LValor) then
+      SetLength(LValor, LPonto - 1);
+    if not TryStrToCurr(LValor, Result.Valor, LFmt) or (Result.Valor <= 0) then
       raise EParametroInvalido.Create('Valor PIX invalido');
   end;
 end;

@@ -6,9 +6,9 @@ interface
 
 const
   /// <summary>Versao semantica da biblioteca, sem metadados.</summary>
-  PascalBrasilVersion = '0.2.0';
+  PascalBrasilVersion = '0.2.1';
   /// <summary>Numero crescente para cada conjunto de alteracoes entregue.</summary>
-  PascalBrasilBuild = 2;
+  PascalBrasilBuild = 3;
 
 /// <summary>Identifica a versao e o build conforme SemVer.</summary>
 function PascalBrasilFullVersion: string;

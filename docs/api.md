@@ -66,7 +66,7 @@ A consulta aceita CEP como `01310100` ou `01310-100`, com espaços externos opci
 
 ## PIX
 
-`TPix.LerPayload(Payload): TPixOptions` extrai chave, nome, cidade, descrição, valor e TxID de um BR Code estático com conta PIX no campo 26. Valida CRC, TLV, campos obrigatórios e formato do valor. Valor omitido retorna zero e TxID livre retorna `***`. Payload inválido ou incompatível levanta `EParametroInvalido`.
+`TPix.LerPayload(Payload): TPixOptions` extrai chave, nome, cidade, descrição, valor e TxID de um BR Code estático com conta PIX no campo 26. Valida CRC, ordem dos indicadores de formato e CRC, campos obrigatórios e formato do valor. Rejeita IDs duplicados e campos vazios no nível principal e nos grupos 26 e 62. O valor informado deve ser positivo e ocupar até 13 caracteres no BR Code. O gerador usa duas casas decimais. Valor omitido retorna zero e TxID livre retorna `***`. Payload inválido ou incompatível levanta `EParametroInvalido`.
 
 ```pascal
 LOpcoes := TPix.LerPayload(LCodigoPix);

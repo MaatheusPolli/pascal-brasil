@@ -1,6 +1,6 @@
 # PascalBrasil
 
-**Versão atual**: `0.2.0+build.2`
+**Versão atual**: `0.2.1+build.3`
 
 [![FPC](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/fpc.yml/badge.svg)](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/fpc.yml)
 [![Delphi](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/delphi.yml/badge.svg)](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/delphi.yml)
