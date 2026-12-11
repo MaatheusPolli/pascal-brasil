@@ -6,7 +6,9 @@
 [![Delphi](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/delphi.yml/badge.svg)](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/delphi.yml)
 [![Licença: MIT pessoal + comercial](https://img.shields.io/badge/licen%C3%A7a-MIT%20pessoal%20%2B%20comercial-blue.svg)](LICENSE)
 
-Biblioteca Delphi com utilitários brasileiros: validação de documentos (CPF, CNPJ **alfanumérico**, PIS/PASEP, IE das 27 UFs), máscaras, payload **PIX copia e cola** e consulta de **CEP** e **CNPJ** — com testes automatizados, sem dependências além da RTL, e compatível com Free Pascal.
+Biblioteca Delphi com utilitários brasileiros: validação de documentos (CPF, CNPJ **alfanumérico**, PIS/PASEP, IE das 27 UFs), máscaras, payload **PIX copia e cola** e consulta de **CEP** e **CNPJ** — com testes automatizados e suporte a Free Pascal. Para consultas HTTPS com o transporte padrão do FPC, use curl 8.4 ou superior.
+
+As mudanças por versão estão no [CHANGELOG](CHANGELOG.md). O código da versão atual está na [tag v0.3.0](https://github.com/MaatheusPolli/pascal-brasil/tree/v0.3.0).
 
 ## Versionamento
 
@@ -30,7 +32,7 @@ Sem Boss: adicione `src` e suas subpastas ao *Library Path*. Detalhes em [docs/i
 | Máscaras | `PascalBrasil.Mask` | não |
 | PIX | `PascalBrasil.Pix.Chave`, `PascalBrasil.Pix.Payload`, `PascalBrasil.Pix.Tlv`, `PascalBrasil.Pix.Crc16` | não |
 | Consultas | `PascalBrasil.Cep`, `PascalBrasil.Cnpj.Consulta`, `PascalBrasil.Http` | sim |
-| Base | `PascalBrasil.Types`, `PascalBrasil.Exceptions` | não |
+| Base | `PascalBrasil.Types`, `PascalBrasil.Exceptions`, `PascalBrasil.Version` | não |
 
 As unidades são independentes: usar só documentos não linka nada de rede.
 
@@ -67,22 +69,32 @@ TMask.Moeda(1234.56);                         // 'R$ 1.234,56' (independe do loc
 
 ### PIX copia e cola
 
-Use `TPixChave.TryIdentificar` para obter o tipo e normalizar uma chave recebida antes de montar o payload.
+`TPixChave.TryIdentificar` identifica e normaliza CPF, CNPJ, e-mail, telefone E.164 e EVP localmente. `TPix.LerPayload` lê um BR Code estático e valida o CRC e os campos obrigatórios.
 
 ```pascal
-uses PascalBrasil.Pix.Payload;
+program ExemploPix;
+
+uses PascalBrasil.Pix.Chave, PascalBrasil.Pix.Payload;
 
 var
-  LOpcoes: TPixOptions;
+  LChave: TPixChave;
+  LOpcoes, LLido: TPixOptions;
+  LPayload: string;
 begin
+  if not TPixChave.TryIdentificar('Loja@Exemplo.com', LChave) then
+    Halt(1);
+
   LOpcoes := Default(TPixOptions);
-  LOpcoes.Chave := '123e4567-e12b-12d1-a456-426655440000';
-  LOpcoes.NomeRecebedor := 'Fulano de Tal';
-  LOpcoes.Cidade := 'Brasília';   // acentos removidos automaticamente
-  LOpcoes.Valor := 10.50;         // 0 = pagador digita o valor
-  LOpcoes.Txid := 'PEDIDO42';     // vazio = '***'
-  Memo1.Text := TPix.GerarPayload(LOpcoes);
-end;
+  LOpcoes.Chave := LChave.Valor;
+  LOpcoes.NomeRecebedor := 'Loja Exemplo';
+  LOpcoes.Cidade := 'Brasilia';
+  LOpcoes.Valor := 10.50;
+  LOpcoes.Txid := 'PEDIDO42';
+
+  LPayload := TPix.GerarPayload(LOpcoes);
+  LLido := TPix.LerPayload(LPayload);
+  Writeln(LLido.Chave);
+end.
 ```
 
 ### Consultas de CEP e CNPJ
@@ -127,7 +139,7 @@ Todas descendem de `EPascalBrasil`. Referência completa em [docs/api.md](docs/a
 ## Testes
 
 - **Delphi** (DUnitX): `powershell -File build.ps1` — requer `dcc32` de linha de comando (não disponível na Community Edition; nela, abra `tests/PascalBrasilTests.dpr` na IDE e rode).
-- **Free Pascal**: `bash run-tests-fpc.sh` — executa a mesma suíte via um shim mínimo de DUnitX (`tests/fpc`).
+- **Free Pascal no Windows ou Linux** — `pwsh -File scripts/build-fpc.ps1` compila e roda a suíte e o `ConsoleDemo`. `bash run-tests-fpc.sh` executa somente a suíte.
 
 Os testes são métodos `published` das fixtures, descobertos tanto pelo DUnitX quanto pelo shim do FPC (que não suporta atributos). As consultas são testadas com `Mocks.HttpClient` e fixtures JSON — a suíte roda offline.
 
@@ -136,7 +148,7 @@ Vetores de referência: CRC16 `"123456789"` → `29B1`; payload PIX idêntico ao
 ## Samples
 
 - `samples/ConsoleDemo` — todos os módulos em console (Delphi e FPC). `--online` consulta CEP/CNPJ de verdade.
-- `samples/VclDemo` — formulário VCL: validar documento, consultar CEP, gerar PIX.
+- `samples/VclDemo` — formulário Delphi para validar documentos, consultar CEP em segundo plano e gerar PIX.
 
 ## Compatibilidade
 
@@ -144,11 +156,10 @@ Delphi 10.4+ e Free Pascal 3.2+ (`{$MODE DELPHI}`). No FPC, `string` é tratada 
 
 ## Status
 
-Etapas 1 a 6 concluídas (documentos, IE das 27 UFs, máscaras, PIX, consultas CEP/CNPJ e samples).
+O escopo previsto está implementado. A versão `0.3.0+build.4` passou nos 89 testes do Free Pascal para Windows.
 
-Pendências conhecidas:
-
-- publicar a release
+- Validar a suíte DUnitX e o `VclDemo` em um ambiente Delphi compatível.
+- Validar a instalação via Boss usando a tag `v0.3.0`.
 
 ## Licença
 

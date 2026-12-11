@@ -44,3 +44,6 @@ tests/bin/
 *.dproj.local
 *.identcache
 samples/**/bin/
+
+# Documentação interna: não versionar
+docs/
