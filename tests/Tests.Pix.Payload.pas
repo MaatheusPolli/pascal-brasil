@@ -37,6 +37,9 @@ type
     procedure Chave_NormalizaTipos;
     procedure Chave_RejeitaSintaxeInvalida;
     procedure LerPayload_RecusaCrcECamposInvalidos;
+    procedure Chave_TelefoneNacionalComTipoInformado;
+    procedure Chave_TipoInformado_Rejeita;
+    procedure PixelPix_VetoresDeLeitura;
   end;
 
 implementation
@@ -339,6 +342,98 @@ begin
   Assert.IsFalse(TPixChave.TryIdentificar('+05511987654321', LChave));
   Assert.IsFalse(TPixChave.TryIdentificar('+55 11 98765-4321', LChave));
   Assert.IsFalse(TPixChave.TryIdentificar('123g4567-e12b-12d1-a456-426655440000', LChave));
+end;
+
+procedure TPixPayloadTests.Chave_TelefoneNacionalComTipoInformado;
+  procedure Conferir(const AEntrada, AEsperado: string);
+  var
+    LChave: TPixChave;
+  begin
+    Assert.IsTrue(TPixChave.TryIdentificar(AEntrada, pcTelefone, LChave));
+    Assert.AreEqual(Ord(pcTelefone), Ord(LChave.Tipo));
+    Assert.AreEqual(AEsperado, LChave.Valor);
+  end;
+var
+  LChave: TPixChave;
+begin
+  Conferir('(11) 98765-4321', '+5511987654321');
+  Conferir(' 11987654321 ', '+5511987654321');
+  Conferir('(11) 3265-4321', '+551132654321');
+  Conferir('55987654321', '+5555987654321'); // DDD 55, nao e o DDI
+  Conferir('+5511987654321', '+5511987654321');
+  // Mesmos digitos de um CPF valido: o tipo informado desfaz a ambiguidade.
+  Conferir('52998224725', '+5552998224725');
+  Assert.IsTrue(TPixChave.TryIdentificar('52998224725', LChave));
+  Assert.AreEqual(Ord(pcCpf), Ord(LChave.Tipo));
+end;
+
+procedure TPixPayloadTests.Chave_TipoInformado_Rejeita;
+  procedure Recusar(const AEntrada: string; ATipo: TPixTipoChave);
+  var
+    LChave: TPixChave;
+  begin
+    LChave.Valor := 'lixo';
+    Assert.IsFalse(TPixChave.TryIdentificar(AEntrada, ATipo, LChave));
+    Assert.AreEqual('', LChave.Valor);
+    Assert.AreEqual(Ord(pcDesconhecida), Ord(LChave.Tipo));
+  end;
+var
+  LChave: TPixChave;
+begin
+  Recusar('', pcTelefone);
+  Recusar('98765-4321', pcTelefone);      // sem DDD
+  Recusar('01987654321', pcTelefone);     // DDD com zero
+  Recusar('10987654321', pcTelefone);
+  Recusar('11887654321', pcTelefone);     // celular sem o 9
+  Recusar('1198765432', pcTelefone);      // fixo comecando em 9
+  Recusar('5511987654321', pcTelefone);   // DDI sem '+'
+  Recusar('11 98765 4321', pcTelefone);
+  Recusar('x11987654321', pcTelefone);
+  Recusar('loja@exemplo.com', pcTelefone);
+  Recusar('loja@exemplo.com', pcCpf);
+  Recusar('52998224725', pcCnpj);
+  Recusar('52998224725', pcDesconhecida);
+  Assert.IsTrue(TPixChave.TryIdentificar('529.982.247-25', pcCpf, LChave));
+  Assert.AreEqual('52998224725', LChave.Valor);
+end;
+
+// Vetores gerados por buildPixPayload do PixelPix (implementacao TypeScript
+// independente), incluindo o campo 01 opcional, que esta lib nao emite.
+procedure TPixPayloadTests.PixelPix_VetoresDeLeitura;
+const
+  CPF_COM_01 = '00020101021126330014br.gov.bcb.pix0111529982247255204000053039865404' +
+    '1.005802BR5912Loja Exemplo6006Recife62060502A163049C20';
+  CNPJ_COM_DESCRICAO = '00020126490014br.gov.bcb.pix0114112223330001810209Pedido 42' +
+    '5204000053039865802BR5912Loja Exemplo6006Recife62070503***63047109';
+  TELEFONE = '00020126360014br.gov.bcb.pix0114+55119876543215204000053039865407' +
+    '1234.565802BR5912Loja Exemplo6006Recife62120508PEDIDO426304F7F9';
+  EVP_COM_01 = '00020101021126730014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-426655440000' +
+    '0211Mensalidade5204000053039865802BR5912Loja Exemplo6006Recife62070503***63045A41';
+var
+  LLido: TPixOptions;
+  LChave: TPixChave;
+begin
+  LLido := TPix.LerPayload(CPF_COM_01);
+  Assert.AreEqual('52998224725', LLido.Chave);
+  Assert.AreEqual(Currency(1.00), LLido.Valor);
+  Assert.AreEqual('A1', LLido.Txid);
+
+  LLido := TPix.LerPayload(CNPJ_COM_DESCRICAO);
+  Assert.AreEqual('Pedido 42', LLido.Descricao);
+  Assert.AreEqual(CNPJ_COM_DESCRICAO, TPix.GerarPayload(LLido));
+
+  LLido := TPix.LerPayload(EVP_COM_01);
+  Assert.AreEqual('123e4567-e12b-12d1-a456-426655440000', LLido.Chave);
+  Assert.AreEqual('Mensalidade', LLido.Descricao);
+
+  Assert.IsTrue(TPixChave.TryIdentificar('(11) 98765-4321', pcTelefone, LChave));
+  FOpcoes := Default(TPixOptions);
+  FOpcoes.Chave := LChave.Valor;
+  FOpcoes.NomeRecebedor := 'Loja Exemplo';
+  FOpcoes.Cidade := 'Recife';
+  FOpcoes.Valor := 1234.56;
+  FOpcoes.Txid := 'PEDIDO42';
+  Assert.AreEqual(TELEFONE, TPix.GerarPayload(FOpcoes));
 end;
 
 initialization

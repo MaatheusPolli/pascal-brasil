@@ -12,13 +12,20 @@ type
     Valor: string;
     /// <summary>Identifica o tipo e retorna a forma canonica para o BR Code.</summary>
     /// <remarks>Em caso de falha, retorna pcDesconhecida e valor vazio.</remarks>
-    class function TryIdentificar(const AEntrada: string; out AChave: TPixChave): Boolean; static;
+    class function TryIdentificar(const AEntrada: string;
+      out AChave: TPixChave): Boolean; overload; static;
+    /// <summary>Aceita somente o tipo informado pelo chamador.</summary>
+    /// <remarks>Com pcTelefone aceita tambem o numero nacional com DDD, so
+    /// digitos ou com a mascara de TMask.Telefone, e acrescenta +55.</remarks>
+    class function TryIdentificar(const AEntrada: string; ATipo: TPixTipoChave;
+      out AChave: TPixChave): Boolean; overload; static;
   end;
 
 implementation
 
 uses
-  SysUtils, PascalBrasil.Types, PascalBrasil.Cpf, PascalBrasil.Cnpj;
+  SysUtils, PascalBrasil.Types, PascalBrasil.Cpf, PascalBrasil.Cnpj,
+  PascalBrasil.Mask;
 
 function EmailValido(const AEmail: string): Boolean;
 const
@@ -112,6 +119,43 @@ begin
     AValor := LDocumento;
     Exit(pcCnpj);
   end;
+end;
+
+// DDD sem zeros; celular com 11 digitos comeca em 9, fixo com 10 em 2 a 5.
+function NormalizarTelefoneNacional(var AValor: string): Boolean;
+var
+  LDigitos: string;
+begin
+  LDigitos := OnlyDigits(AValor);
+  Result := ((Length(LDigitos) = 10) or (Length(LDigitos) = 11)) and
+    ((AValor = LDigitos) or (AValor = TMask.Telefone(LDigitos))) and
+    CharInSet(LDigitos[1], ['1'..'9']) and CharInSet(LDigitos[2], ['1'..'9']);
+  if not Result then
+    Exit;
+  if Length(LDigitos) = 11 then
+    Result := LDigitos[3] = '9'
+  else
+    Result := CharInSet(LDigitos[3], ['2'..'5']);
+  if Result then
+    AValor := '+55' + LDigitos;
+end;
+
+class function TPixChave.TryIdentificar(const AEntrada: string;
+  ATipo: TPixTipoChave; out AChave: TPixChave): Boolean;
+var
+  LValor: string;
+begin
+  AChave := Default(TPixChave);
+  LValor := Trim(AEntrada);
+  if (ATipo = pcTelefone) and NormalizarTelefoneNacional(LValor) then
+  begin
+    AChave.Tipo := pcTelefone;
+    AChave.Valor := LValor;
+    Exit(True);
+  end;
+  Result := TryIdentificar(AEntrada, AChave) and (AChave.Tipo = ATipo);
+  if not Result then
+    AChave := Default(TPixChave);
 end;
 
 class function TPixChave.TryIdentificar(const AEntrada: string;

@@ -1,6 +1,6 @@
 # PascalBrasil
 
-**Versão atual**: `0.3.0+build.4`
+**Versão atual**: `0.4.0+build.5`
 
 [![FPC](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/fpc.yml/badge.svg)](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/fpc.yml)
 [![Delphi](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/delphi.yml/badge.svg)](https://github.com/MaatheusPolli/pascal-brasil/actions/workflows/delphi.yml)
@@ -8,7 +8,7 @@
 
 Biblioteca Delphi com utilitários brasileiros: validação de documentos (CPF, CNPJ **alfanumérico**, PIS/PASEP, IE das 27 UFs), máscaras, payload **PIX copia e cola** e consulta de **CEP** e **CNPJ** — com testes automatizados e suporte a Free Pascal. Para consultas HTTPS com o transporte padrão do FPC, use curl 8.4 ou superior.
 
-As mudanças por versão estão no [CHANGELOG](CHANGELOG.md). O código da versão atual está na [tag v0.3.0](https://github.com/MaatheusPolli/pascal-brasil/tree/v0.3.0).
+As mudanças por versão estão no [CHANGELOG](CHANGELOG.md). A versão 0.4.0 ainda não tem tag; a última tag é a [v0.3.0](https://github.com/MaatheusPolli/pascal-brasil/tree/v0.3.0).
 
 ## Versionamento
 
@@ -69,7 +69,7 @@ TMask.Moeda(1234.56);                         // 'R$ 1.234,56' (independe do loc
 
 ### PIX copia e cola
 
-`TPixChave.TryIdentificar` identifica e normaliza CPF, CNPJ, e-mail, telefone E.164 e EVP localmente. `TPix.LerPayload` lê um BR Code estático e valida o CRC e os campos obrigatórios.
+`TPixChave.TryIdentificar` identifica e normaliza CPF, CNPJ, e-mail, telefone E.164 e EVP localmente. Quando o tipo já é conhecido, `TryIdentificar('(11) 91234-5678', pcTelefone, LChave)` aceita o telefone nacional e devolve `+5511912345678`. `TPix.LerPayload` lê um BR Code estático e valida o CRC e os campos obrigatórios.
 
 ```pascal
 program ExemploPix;
@@ -156,7 +156,7 @@ Delphi 10.4+ e Free Pascal 3.2+ (`{$MODE DELPHI}`). No FPC, `string` é tratada 
 
 ## Status
 
-O escopo previsto está implementado. A versão `0.3.0+build.4` passou nos 89 testes do Free Pascal para Windows.
+O escopo previsto está implementado. A versão `0.4.0+build.5` passou nos 92 testes do Free Pascal para Windows.
 
 - Validar a suíte DUnitX e o `VclDemo` em um ambiente Delphi compatível.
 - Validar a instalação via Boss usando a tag `v0.3.0`.
